@@ -1,7 +1,7 @@
 mod clipboard;
 mod history;
 mod password_gen;
-mod vault;
+pub mod vault;
 
 use clipboard::ClipboardManager;
 use history::{HistoryStore, PasswordHistoryEntry};
@@ -12,13 +12,14 @@ use vault::lpass::{maybe_run_askpass_helper, LpassCliProvider};
 use vault::native::NativeLastPassProvider;
 use vault::{
     AuthStatus, CreateItemRequest, LoginOutcome, LoginRequest, ProviderInfo, ProviderKind,
-    SyncMode, UpdateItemRequest, VaultError, VaultItemDetail, VaultItemSummary, VaultProvider,
+    QuickUnlockStatus, SyncMode, UpdateItemRequest, VaultError, VaultItemDetail, VaultItemSummary,
+    VaultProvider,
 };
 
 struct ProviderManager {
     active: RwLock<ProviderKind>,
     lpass: Option<Arc<dyn VaultProvider>>,
-    native: Arc<dyn VaultProvider>,
+    native: Arc<NativeLastPassProvider>,
 }
 
 impl ProviderManager {
@@ -26,14 +27,9 @@ impl ProviderManager {
         let lpass = LpassCliProvider::new()
             .ok()
             .map(|p| Arc::new(p) as Arc<dyn VaultProvider>);
-        let native = Arc::new(NativeLastPassProvider::new()) as Arc<dyn VaultProvider>;
-        let default_kind = if lpass.is_some() {
-            ProviderKind::LpassCli
-        } else {
-            ProviderKind::NativeRust
-        };
+        let native = Arc::new(NativeLastPassProvider::new());
         Self {
-            active: RwLock::new(default_kind),
+            active: RwLock::new(ProviderKind::NativeRust),
             lpass,
             native,
         }
@@ -46,7 +42,7 @@ impl ProviderManager {
             .map_err(|_| VaultError::Io("Verrou moteur corrompu".into()))?;
         match kind {
             ProviderKind::LpassCli => self.lpass.clone().ok_or(VaultError::CliNotFound),
-            ProviderKind::NativeRust => Ok(Arc::clone(&self.native)),
+            ProviderKind::NativeRust => Ok(self.native.clone() as Arc<dyn VaultProvider>),
         }
     }
 
@@ -68,21 +64,21 @@ impl ProviderManager {
             .active
             .read()
             .map(|g| *g)
-            .unwrap_or(ProviderKind::LpassCli);
+            .unwrap_or(ProviderKind::NativeRust);
         vec![
-            ProviderInfo {
-                kind: ProviderKind::LpassCli,
-                name: "LastPass CLI (lpass)".into(),
-                available: self.lpass.is_some(),
-                active: active_kind == ProviderKind::LpassCli,
-                badge: "Stable".into(),
-            },
             ProviderInfo {
                 kind: ProviderKind::NativeRust,
                 name: "Client autonome Rust".into(),
                 available: true,
                 active: active_kind == ProviderKind::NativeRust,
-                badge: "Phase 2".into(),
+                badge: "Autonome".into(),
+            },
+            ProviderInfo {
+                kind: ProviderKind::LpassCli,
+                name: "LastPass CLI (lpass)".into(),
+                available: self.lpass.is_some(),
+                active: active_kind == ProviderKind::LpassCli,
+                badge: "CLI".into(),
             },
         ]
     }
@@ -122,6 +118,34 @@ async fn login(state: State<'_, AppState>, req: LoginRequest) -> Result<LoginOut
 async fn logout(state: State<'_, AppState>) -> Result<(), VaultError> {
     let _ = state.clipboard.clear_now();
     state.providers.current()?.logout().await
+}
+
+#[tauri::command]
+async fn lock_vault(state: State<'_, AppState>) -> Result<(), VaultError> {
+    let _ = state.clipboard.clear_now();
+    state.providers.native.lock_vault().await
+}
+
+#[tauri::command]
+fn quick_unlock_status(state: State<'_, AppState>) -> QuickUnlockStatus {
+    state.providers.native.quick_unlock_status()
+}
+
+#[tauri::command]
+async fn quick_unlock(state: State<'_, AppState>) -> Result<AuthStatus, VaultError> {
+    state.providers.select(ProviderKind::NativeRust)?;
+    state.providers.native.quick_unlock().await
+}
+
+#[tauri::command]
+async fn poll_push_login(state: State<'_, AppState>) -> Result<Option<AuthStatus>, VaultError> {
+    state.providers.native.poll_push_login().await
+}
+
+#[tauri::command]
+async fn cancel_push_login(state: State<'_, AppState>) -> Result<(), VaultError> {
+    state.providers.native.cancel_push_login().await;
+    Ok(())
 }
 
 #[tauri::command]
@@ -245,6 +269,11 @@ pub fn run() {
             auth_status,
             login,
             logout,
+            lock_vault,
+            quick_unlock_status,
+            quick_unlock,
+            poll_push_login,
+            cancel_push_login,
             sync_vault,
             list_items,
             get_item,

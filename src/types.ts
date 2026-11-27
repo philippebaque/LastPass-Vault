@@ -25,7 +25,13 @@ export interface LoginRequest {
 
 export type LoginOutcome =
   | { status: "loggedIn"; auth: AuthStatus }
-  | { status: "requiresOtp"; prompt: string };
+  | { status: "requiresOtp"; prompt: string }
+  | { status: "requiresPushOrOtp"; prompt: string };
+
+export interface QuickUnlockStatus {
+  available: boolean;
+  username: string | null;
+}
 
 export type SyncMode = "auto" | "now" | "no";
 

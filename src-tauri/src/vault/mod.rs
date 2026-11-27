@@ -67,9 +67,17 @@ pub struct LoginRequest {
 pub enum LoginOutcome {
     LoggedIn { auth: AuthStatus },
     RequiresOtp { prompt: String },
+    RequiresPushOrOtp { prompt: String },
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuickUnlockStatus {
+    pub available: bool,
+    pub username: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum SyncMode {
     #[default]
