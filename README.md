@@ -5,7 +5,10 @@ A fast, standalone **macOS native LastPass client** built with **Rust & Tauri v2
 [![Download Latest Release](https://img.shields.io/github/v/release/philippebaque/LastPass-Vault?label=Download%20macOS%20Universal%20.dmg&color=d32d27)](https://github.com/philippebaque/LastPass-Vault/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Download**: Get [`LastPass Vault_0.1.0_universal.dmg`](https://github.com/philippebaque/LastPass-Vault/releases/latest) (compatible with both **Apple Silicon** M1–M4 and **Intel** Macs).
+> **Download**: Get [`LastPass Vault_0.1.0_universal.dmg`](https://github.com/philippebaque/LastPass-Vault/releases/latest) (compatible with both **Apple Silicon** M1–M4 and **Intel** Macs), or install via **Homebrew**:
+> ```bash
+> brew install --cask --no-quarantine philippebaque/tap/lastpass-vault
+> ```
 
 [English](#features) · [Français](#version-française) · [Deutsch](#deutsche-version) · [Español](#versión-en-español) · [Italiano](#versione-italiana)
 
