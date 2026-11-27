@@ -28,6 +28,8 @@ import { api, formatApiError } from "./api";
 import type {
   AuthStatus,
   CategoryFilter,
+  GeneratedPassword,
+  PasswordHistoryEntry,
   SortMode,
   VaultItemDetail,
   VaultItemSummary,
@@ -66,6 +68,7 @@ export default function App() {
 
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [openMenuItemId, setOpenMenuItemId] = useState<string | null>(null);
+  const [passwordHistory, setPasswordHistory] = useState<PasswordHistoryEntry[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [clipboardCountdown, setClipboardCountdown] = useState<number>(0);
@@ -141,13 +144,22 @@ export default function App() {
     }
   }, []);
 
+  const loadHistory = useCallback(async () => {
+    try {
+      const entries = await api.getGeneratorHistory();
+      setPasswordHistory(entries);
+    } catch (err) {
+      setErrorBanner(formatApiError(err));
+    }
+  }, []);
+
   useEffect(() => {
     async function init() {
       try {
         const st = await api.authStatus();
         setAuth(st);
         if (st.loggedIn) {
-          await loadItems("auto");
+          await Promise.all([loadItems("auto"), loadHistory()]);
         }
       } catch (err) {
         setErrorBanner(formatApiError(err));
@@ -156,7 +168,7 @@ export default function App() {
       }
     }
     void init();
-  }, [loadItems]);
+  }, [loadItems, loadHistory]);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -261,6 +273,41 @@ export default function App() {
     }
   }
 
+  const recordedPasswordsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    recordedPasswordsRef.current = new Set(
+      passwordHistory.map((entry) => entry.password),
+    );
+  }, [passwordHistory]);
+
+  const recordGeneratedPassword = useCallback((gen: GeneratedPassword) => {
+    if (recordedPasswordsRef.current.has(gen.password)) {
+      return;
+    }
+    recordedPasswordsRef.current.add(gen.password);
+    const next: PasswordHistoryEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      password: gen.password,
+      strengthLabel: gen.strengthLabel,
+      strengthScore: gen.strengthScore,
+      generatedAt: new Date().toISOString(),
+    };
+    setPasswordHistory((prev) => [next, ...prev].slice(0, 10));
+    void api
+      .pushGeneratorHistory(next)
+      .then((persisted) => setPasswordHistory(persisted))
+      .catch((err) => setErrorBanner(formatApiError(err)));
+  }, []);
+
+  const handleClearHistory = useCallback(() => {
+    recordedPasswordsRef.current.clear();
+    setPasswordHistory([]);
+    void api
+      .clearGeneratorHistory()
+      .catch((err) => setErrorBanner(formatApiError(err)));
+  }, []);
+
   async function handleLogout() {
     try {
       await api.logout();
@@ -270,6 +317,7 @@ export default function App() {
       setItems([]);
       setSelectedId(null);
       setSelectedDetail(null);
+      setPasswordHistory([]);
       setClipboardCountdown(0);
     } catch (err) {
       setErrorBanner(formatApiError(err));
@@ -354,7 +402,7 @@ export default function App() {
         initialStatus={auth}
         onSuccess={async (nextAuth) => {
           setAuth(nextAuth);
-          await loadItems("auto");
+          await Promise.all([loadItems("auto"), loadHistory()]);
         }}
       />
     );
@@ -545,7 +593,12 @@ export default function App() {
         )}
 
         {category.kind === "generator" ? (
-          <GeneratorView onCopy={handleCopy} />
+          <GeneratorView
+            history={passwordHistory}
+            onRecordHistory={recordGeneratedPassword}
+            onClearHistory={handleClearHistory}
+            onCopy={handleCopy}
+          />
         ) : (
           <div className="split-pane">
             {/* Middle list column */}

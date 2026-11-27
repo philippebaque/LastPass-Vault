@@ -6,6 +6,7 @@ import type {
   LoginOutcome,
   LoginRequest,
   PasswordGenOptions,
+  PasswordHistoryEntry,
   SyncMode,
   UpdateItemRequest,
   VaultItemDetail,
@@ -39,4 +40,9 @@ export const api = {
   copySecret: (secret: string, clearAfterSecs = 180) =>
     invoke<void>("copy_secret", { secret, clearAfterSecs }),
   clearClipboardNow: () => invoke<void>("clear_clipboard_now"),
+  getGeneratorHistory: () =>
+    invoke<PasswordHistoryEntry[]>("get_generator_history"),
+  pushGeneratorHistory: (entry: PasswordHistoryEntry) =>
+    invoke<PasswordHistoryEntry[]>("push_generator_history", { entry }),
+  clearGeneratorHistory: () => invoke<void>("clear_generator_history"),
 };

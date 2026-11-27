@@ -87,6 +87,14 @@ export interface GeneratedPassword {
   strengthScore: number;
 }
 
+export interface PasswordHistoryEntry {
+  id: string;
+  password: string;
+  strengthLabel: string;
+  strengthScore: number;
+  generatedAt: string;
+}
+
 export type CategoryFilter =
   | { kind: "all" }
   | { kind: "favorites" }
