@@ -7,6 +7,9 @@ import type {
   LoginRequest,
   PasswordGenOptions,
   PasswordHistoryEntry,
+  ProviderInfo,
+  ProviderKind,
+  QuickUnlockStatus,
   SyncMode,
   UpdateItemRequest,
   VaultItemDetail,
@@ -24,9 +27,17 @@ export function formatApiError(err: unknown): string {
 }
 
 export const api = {
+  listProviders: () => invoke<ProviderInfo[]>("list_providers"),
+  selectProvider: (kind: ProviderKind) =>
+    invoke<AuthStatus>("select_provider", { kind }),
   authStatus: () => invoke<AuthStatus>("auth_status"),
   login: (req: LoginRequest) => invoke<LoginOutcome>("login", { req }),
   logout: () => invoke<void>("logout"),
+  lockVault: () => invoke<void>("lock_vault"),
+  quickUnlockStatus: () => invoke<QuickUnlockStatus>("quick_unlock_status"),
+  quickUnlock: () => invoke<AuthStatus>("quick_unlock"),
+  pollPushLogin: () => invoke<AuthStatus | null>("poll_push_login"),
+  cancelPushLogin: () => invoke<void>("cancel_push_login"),
   syncVault: () => invoke<void>("sync_vault"),
   listItems: (syncMode: SyncMode = "auto") =>
     invoke<VaultItemSummary[]>("list_items", { syncMode }),

@@ -24,3 +24,25 @@ thiserror = "2"
 rand = "0.9"
 arboard = "3.4"
 keyring = { version = "3", features = ["apple-native"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "cookies", "gzip", "form"] }
+quick-xml = "0.42"
+flate2 = "1.1"
+hex = "0.4"
+base64 = "0.23"
+zeroize = { version = "1.8", features = ["derive"] }
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+ecb = { version = "0.1", features = ["alloc"] }
+aes-gcm = "0.10"
+pbkdf2 = { version = "0.12", features = ["hmac", "sha2"] }
+hmac = "0.12"
+sha2 = "0.10"
+sha1 = "0.10"
+rsa = { version = "0.9", features = ["sha1", "sha2"] }
+subtle = "2.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSError"] }
+block2 = "0.6"

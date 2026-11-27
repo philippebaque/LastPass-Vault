@@ -310,6 +310,22 @@ export default function App() {
       .catch((err) => setErrorBanner(formatApiError(err)));
   }, []);
 
+  async function handleLock() {
+    try {
+      await api.lockVault();
+      setAuth((prev) =>
+        prev ? { ...prev, loggedIn: false } : null,
+      );
+      setItems([]);
+      setSelectedId(null);
+      setSelectedDetail(null);
+      setPasswordHistory([]);
+      setClipboardCountdown(0);
+    } catch (err) {
+      setErrorBanner(formatApiError(err));
+    }
+  }
+
   async function handleLogout() {
     try {
       await api.logout();
@@ -554,11 +570,25 @@ export default function App() {
             >
               {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
             </button>
+            {auth.providerKind === "nativeRust" && (
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => void handleLock()}
+                title="Verrouiller (Touch ID conservé)"
+              >
+                <Lock size={16} />
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn danger"
               onClick={() => void handleLogout()}
-              title="Verrouiller / Déconnexion"
+              title={
+                auth.providerKind === "nativeRust"
+                  ? "Déconnexion complète (efface le cache local et Touch ID)"
+                  : "Verrouiller / Déconnexion"
+              }
             >
               <LogOut size={16} />
             </button>

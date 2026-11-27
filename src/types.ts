@@ -1,7 +1,18 @@
+export type ProviderKind = "lpassCli" | "nativeRust";
+
+export interface ProviderInfo {
+  kind: ProviderKind;
+  name: string;
+  available: boolean;
+  active: boolean;
+  badge: string;
+}
+
 export interface AuthStatus {
   loggedIn: boolean;
   username: string | null;
   providerName: string;
+  providerKind: ProviderKind;
   cliVersion: string | null;
 }
 
@@ -14,7 +25,13 @@ export interface LoginRequest {
 
 export type LoginOutcome =
   | { status: "loggedIn"; auth: AuthStatus }
-  | { status: "requiresOtp"; prompt: string };
+  | { status: "requiresOtp"; prompt: string }
+  | { status: "requiresPushOrOtp"; prompt: string };
+
+export interface QuickUnlockStatus {
+  available: boolean;
+  username: string | null;
+}
 
 export type SyncMode = "auto" | "now" | "no";
 
