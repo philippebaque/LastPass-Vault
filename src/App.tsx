@@ -39,6 +39,7 @@ import { ItemDetail } from "./components/ItemDetail";
 import { ItemModal } from "./components/ItemModal";
 import { GeneratorView } from "./components/GeneratorView";
 import { SiteAvatar } from "./components/SiteAvatar";
+import { AboutModal } from "./components/AboutModal";
 
 const CLIPBOARD_CLEAR_SECS = 180;
 
@@ -67,6 +68,7 @@ export default function App() {
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [openMenuItemId, setOpenMenuItemId] = useState<string | null>(null);
   const [passwordHistory, setPasswordHistory] = useState<PasswordHistoryEntry[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -416,9 +418,15 @@ export default function App() {
       <aside className="sidebar">
         <div className="sidebar-drag" data-tauri-drag-region>
           <div className="sidebar-brand">
-            <div className="brand-dot">
+            <button
+              type="button"
+              className="brand-dot brand-dot-btn"
+              onClick={() => setAboutOpen(true)}
+              title="À propos de LastPass Vault"
+              aria-label="À propos de LastPass Vault"
+            >
               <Shield size={16} />
-            </div>
+            </button>
             <div>
               <strong>LastPass</strong>
               <span className="user-email truncate" title={auth.username ?? ""}>
@@ -840,6 +848,8 @@ export default function App() {
           }}
         />
       )}
+
+      {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
 
       {toast && <div className="toast-pill">{toast}</div>}
     </div>
