@@ -155,6 +155,17 @@ body,
   box-shadow: 0 8px 20px rgba(211, 45, 39, 0.3);
 }
 
+.brand-badge-btn {
+  border: none;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.brand-badge-btn:hover {
+  transform: scale(1.06);
+  box-shadow: 0 10px 24px rgba(211, 45, 39, 0.4);
+}
+
 .login-form,
 .modal-form {
   display: flex;

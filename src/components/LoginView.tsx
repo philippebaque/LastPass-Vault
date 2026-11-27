@@ -19,6 +19,7 @@ import type {
 } from "../types";
 import { api, formatApiError } from "../api";
 import { LanguageSelector, useI18n } from "../i18n";
+import { AboutModal } from "./AboutModal";
 
 interface LoginViewProps {
   initialStatus: AuthStatus | null;
@@ -40,6 +41,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
   });
   const [trustDevice, setTrustDevice] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pushCancelledRef = useRef(false);
@@ -207,9 +209,15 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
         </div>
 
         <div className="login-brand">
-          <div className="brand-badge">
+          <button
+            type="button"
+            className="brand-badge brand-badge-btn"
+            onClick={() => setAboutOpen(true)}
+            title={t.aboutTitle}
+            aria-label={t.aboutTitle}
+          >
             <Lock size={28} strokeWidth={2.2} />
-          </div>
+          </button>
           <h1>LastPass Vault</h1>
           <p className="login-subtitle">{t.loginSubtitle}</p>
         </div>
@@ -364,6 +372,8 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
           </span>
         </div>
       </div>
+
+      {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
     </div>
   );
 }
