@@ -18,6 +18,7 @@ import type {
   QuickUnlockStatus,
 } from "../types";
 import { api, formatApiError } from "../api";
+import { LanguageSelector, useI18n } from "../i18n";
 
 interface LoginViewProps {
   initialStatus: AuthStatus | null;
@@ -25,6 +26,7 @@ interface LoginViewProps {
 }
 
 export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
+  const { t } = useI18n();
   const [status, setStatus] = useState<AuthStatus | null>(initialStatus);
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [username, setUsername] = useState(initialStatus?.username ?? "");
@@ -93,7 +95,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
         onSuccess(nextStatus);
       }
     } catch (err) {
-      setError(formatApiError(err));
+      setError(formatApiError(err, t.unexpectedError));
     }
   }
 
@@ -106,7 +108,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
       setOtp("");
       onSuccess(nextAuth);
     } catch (err) {
-      setError(formatApiError(err));
+      setError(formatApiError(err, t.unexpectedError));
     } finally {
       setLoading(false);
     }
@@ -118,7 +120,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
       await api.logout();
       setQuickUnlock({ available: false, username: null });
     } catch (err) {
-      setError(formatApiError(err));
+      setError(formatApiError(err, t.unexpectedError));
     }
   }
 
@@ -140,18 +142,18 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
       .catch((err) => {
         if (pushCancelledRef.current) return;
         setPushPending(false);
-        setError(formatApiError(err));
+        setError(formatApiError(err, t.unexpectedError));
       });
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!username.trim() || !password) {
-      setError("Veuillez saisir votre e-mail et votre mot de passe maître.");
+      setError(t.loginMissingFields);
       return;
     }
     if (otpPrompt && !otp.trim() && pushPending) {
-      setError("Approuvez la notification Push sur votre appareil ou saisissez un code à 6 chiffres.");
+      setError(t.loginNeedPushOrOtp);
       return;
     }
 
@@ -185,28 +187,39 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
         onSuccess(outcome.auth);
       }
     } catch (err) {
-      setError(formatApiError(err));
+      setError(formatApiError(err, t.unexpectedError));
     } finally {
       setLoading(false);
     }
   }
 
+  const activeProviderDisplay =
+    activeKind === "nativeRust" ? t.providerNativeFull : t.providerCliFull;
+  const activeVersionDisplay =
+    activeKind === "nativeRust" ? t.nativeVersionTag : status?.cliVersion;
+
   return (
     <div className="login-shell">
       <div className="login-drag" data-tauri-drag-region />
       <div className="login-card">
+        <div className="login-lang-row">
+          <LanguageSelector />
+        </div>
+
         <div className="login-brand">
           <div className="brand-badge">
             <Lock size={28} strokeWidth={2.2} />
           </div>
           <h1>LastPass Vault</h1>
-          <p className="login-subtitle">
-            Ouvrez votre coffre-fort personnel sur macOS
-          </p>
+          <p className="login-subtitle">{t.loginSubtitle}</p>
         </div>
 
         {providers.length > 0 && (
-          <div className="provider-switcher" role="tablist" aria-label="Moteur LastPass">
+          <div
+            className="provider-switcher"
+            role="tablist"
+            aria-label={t.providerEngineAria}
+          >
             {providers.map((p) => (
               <button
                 key={p.kind}
@@ -216,11 +229,25 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
                 disabled={!p.available || loading}
                 className={`provider-tab ${p.kind === activeKind ? "active" : ""}`}
                 onClick={() => void handleSelectProvider(p.kind)}
-                title={!p.available ? "lpass CLI non détecté sur ce Mac" : p.name}
+                title={
+                  !p.available
+                    ? t.providerLpassNotDetected
+                    : p.kind === "nativeRust"
+                      ? t.providerNativeFull
+                      : t.providerCliFull
+                }
               >
                 {p.kind === "lpassCli" ? <Terminal size={14} /> : <Cpu size={14} />}
-                <span>{p.kind === "lpassCli" ? "lpass CLI" : "Autonome Rust"}</span>
-                <em className="provider-badge">{p.badge}</em>
+                <span>
+                  {p.kind === "lpassCli"
+                    ? t.providerCliLabel
+                    : t.providerNativeLabel}
+                </span>
+                <em className="provider-badge">
+                  {p.kind === "lpassCli"
+                    ? t.providerCliBadge
+                    : t.providerNativeBadge}
+                </em>
               </button>
             ))}
           </div>
@@ -235,10 +262,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
               onClick={() => void handleQuickUnlock()}
             >
               <Fingerprint size={18} />
-              <span>
-                Déverrouiller avec Touch ID
-                {quickUnlock.username ? ` (${quickUnlock.username})` : ""}
-              </span>
+              <span>{t.touchIdUnlock(quickUnlock.username)}</span>
             </button>
             <button
               type="button"
@@ -246,26 +270,26 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
               disabled={loading}
               onClick={() => void handleForgetQuickUnlock()}
             >
-              Oublier ce Mac / Changer de compte
+              {t.touchIdForget}
             </button>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="login-form">
           <label className="field-group">
-            <span>Adresse e-mail</span>
+            <span>{t.emailLabel}</span>
             <input
               type="email"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="vous@exemple.com"
+              placeholder={t.emailPlaceholder}
               autoFocus
               disabled={loading}
             />
           </label>
 
           <label className="field-group">
-            <span>Mot de passe maître</span>
+            <span>{t.masterPasswordLabel}</span>
             <div className="input-with-action">
               <input
                 type={showPassword ? "text" : "password"}
@@ -278,7 +302,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
                 type="button"
                 className="icon-btn"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label="Afficher ou masquer"
+                aria-label={t.showHideAria}
               >
                 {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
@@ -288,12 +312,12 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
           {otpPrompt && (
             <label className="field-group otp-box">
               <span className="otp-title">
-                <KeyRound size={15} /> Validation en deux étapes
+                <KeyRound size={15} /> {t.twoFactorTitle}
               </span>
               {pushPending && (
                 <div className="push-status-row">
                   <Loader2 size={14} className="spin" />
-                  <span>En attente d'approbation Push…</span>
+                  <span>{t.pushWaiting}</span>
                 </div>
               )}
               <small className="otp-hint">{otpPrompt}</small>
@@ -302,7 +326,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
                 inputMode="numeric"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
-                placeholder="Code à 6 chiffres (utilisable immédiatement)"
+                placeholder={t.otpPlaceholder}
                 autoFocus
                 disabled={loading}
               />
@@ -316,7 +340,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
               onChange={(e) => setTrustDevice(e.target.checked)}
               disabled={loading}
             />
-            <span>Faire confiance à ce Mac pendant 30 jours</span>
+            <span>{t.trustDeviceLabel}</span>
           </label>
 
           {error && <div className="error-banner">{error}</div>}
@@ -324,19 +348,19 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
           <button type="submit" className="btn-primary btn-full" disabled={loading}>
             {loading
               ? otpPrompt
-                ? "Vérification 2FA..."
-                : "Déverrouillage du coffre..."
+                ? t.verifying2fa
+                : t.unlockingVault
               : otpPrompt
-                ? "Valider le code 2FA"
-                : "Déverrouiller le coffre"}
+                ? t.validate2faBtn
+                : t.unlockVaultBtn}
           </button>
         </form>
 
         <div className="login-footer">
           <ShieldCheck size={14} />
           <span>
-            Propulsé par {status?.providerName ?? "LastPass CLI"}
-            {status?.cliVersion ? ` · ${status.cliVersion}` : ""}
+            {t.poweredBy} {activeProviderDisplay}
+            {activeVersionDisplay ? ` · ${activeVersionDisplay}` : ""}
           </span>
         </div>
       </div>

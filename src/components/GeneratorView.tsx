@@ -6,6 +6,7 @@ import type {
   PasswordHistoryEntry,
 } from "../types";
 import { api, formatApiError } from "../api";
+import { useI18n } from "../i18n";
 
 interface GeneratorViewProps {
   history: PasswordHistoryEntry[];
@@ -20,6 +21,7 @@ export function GeneratorView({
   onClearHistory,
   onCopy,
 }: GeneratorViewProps) {
+  const { t, locale } = useI18n();
   const [opts, setOpts] = useState<PasswordGenOptions>({
     length: 20,
     uppercase: true,
@@ -45,18 +47,16 @@ export function GeneratorView({
           onRecordHistory(gen);
         }
       } catch (err) {
-        setError(formatApiError(err));
+        setError(formatApiError(err, t.unexpectedError));
       }
     },
-    [onRecordHistory],
+    [onRecordHistory, t.unexpectedError],
   );
 
   useEffect(() => {
     void regenerate(opts, false);
   }, [opts, regenerate]);
 
-  // Enregistre le mot de passe en mémoire une fois les options stabilisées
-  // (évite de remplir l'historique pendant un glissement de curseur).
   useEffect(() => {
     if (!result) return;
     const timer = setTimeout(() => {
@@ -68,13 +68,13 @@ export function GeneratorView({
   function handleCopy() {
     if (!result) return;
     onRecordHistory(result);
-    onCopy(result.password, "Mot de passe généré");
+    onCopy(result.password, t.genCopiedPasswordLabel);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
 
   function handleCopyHistory(entry: PasswordHistoryEntry) {
-    onCopy(entry.password, "Mot de passe de l'historique");
+    onCopy(entry.password, t.genCopiedHistoryLabel);
     setCopiedHistoryId(entry.id);
     setTimeout(() => {
       setCopiedHistoryId((cur) => (cur === entry.id ? null : cur));
@@ -92,6 +92,13 @@ export function GeneratorView({
     setOpts((prev) => ({ ...prev, [key]: value }));
   }
 
+  function strengthText(score: number | undefined, fallback?: string): string {
+    if (score === undefined || score < 0 || score > 4) {
+      return fallback ?? "—";
+    }
+    return t.strengthLabels[score] ?? fallback ?? "—";
+  }
+
   const strengthColor =
     (result?.strengthScore ?? 0) >= 4
       ? "var(--success)"
@@ -105,8 +112,8 @@ export function GeneratorView({
     <div className="generator-page">
       <div className="generator-header">
         <div>
-          <h2>Générateur de mot de passe</h2>
-          <p>Créez des mots de passe uniques et robustes localement.</p>
+          <h2>{t.genTitle}</h2>
+          <p>{t.genSubtitle}</p>
         </div>
       </div>
 
@@ -131,7 +138,7 @@ export function GeneratorView({
               type="button"
               className="icon-btn-circle"
               onClick={() => void regenerate(opts, true)}
-              title="Régénérer"
+              title={t.regenerateTitle}
             >
               <RefreshCw size={18} />
             </button>
@@ -142,7 +149,7 @@ export function GeneratorView({
               disabled={!result}
             >
               {copied ? <Check size={16} /> : <Copy size={16} />}
-              <span>{copied ? "Copié" : "Copier"}</span>
+              <span>{copied ? t.copiedBtn : t.copyBtn}</span>
             </button>
           </div>
         </div>
@@ -159,9 +166,9 @@ export function GeneratorView({
           </div>
           <div className="strength-meta">
             <span style={{ color: strengthColor }}>
-              <Shield size={14} /> {result?.strengthLabel ?? "—"}
+              <Shield size={14} /> {strengthText(result?.strengthScore, result?.strengthLabel)}
             </span>
-            <span>{result ? `${result.entropyBits} bits d'entropie` : ""}</span>
+            <span>{result ? t.entropyBits(result.entropyBits) : ""}</span>
           </div>
         </div>
 
@@ -170,8 +177,8 @@ export function GeneratorView({
         <div className="generator-controls">
           <div className="slider-row">
             <div className="slider-label">
-              <span>Longueur</span>
-              <strong>{opts.length} caractères</strong>
+              <span>{t.lengthLabel}</span>
+              <strong>{t.charsCount(opts.length)}</strong>
             </div>
             <input
               type="range"
@@ -184,7 +191,7 @@ export function GeneratorView({
 
           <div className="toggle-grid">
             <label className="switch-card">
-              <span>Majuscules (A-Z)</span>
+              <span>{t.uppercaseOpt}</span>
               <input
                 type="checkbox"
                 checked={opts.uppercase}
@@ -192,7 +199,7 @@ export function GeneratorView({
               />
             </label>
             <label className="switch-card">
-              <span>Minuscules (a-z)</span>
+              <span>{t.lowercaseOpt}</span>
               <input
                 type="checkbox"
                 checked={opts.lowercase}
@@ -200,7 +207,7 @@ export function GeneratorView({
               />
             </label>
             <label className="switch-card">
-              <span>Chiffres (0-9)</span>
+              <span>{t.digitsOpt}</span>
               <input
                 type="checkbox"
                 checked={opts.digits}
@@ -208,7 +215,7 @@ export function GeneratorView({
               />
             </label>
             <label className="switch-card">
-              <span>Symboles (!@#$)</span>
+              <span>{t.symbolsOpt}</span>
               <input
                 type="checkbox"
                 checked={opts.symbols}
@@ -216,7 +223,7 @@ export function GeneratorView({
               />
             </label>
             <label className="switch-card switch-wide">
-              <span>Éviter les caractères ambigus (0, O, l, 1, I)</span>
+              <span>{t.avoidAmbiguousOpt}</span>
               <input
                 type="checkbox"
                 checked={opts.avoidAmbiguous}
@@ -231,11 +238,9 @@ export function GeneratorView({
         <div className="history-header">
           <div>
             <h3>
-              <Clock size={15} /> Historique récent ({history.length}/10)
+              <Clock size={15} /> {t.recentHistoryTitle(history.length)}
             </h3>
-            <p>
-              Conservé de façon chiffrée dans le Trousseau macOS pour ce compte.
-            </p>
+            <p>{t.historySubtitle}</p>
           </div>
           {history.length > 0 && (
             <button
@@ -243,15 +248,13 @@ export function GeneratorView({
               className="btn-chip"
               onClick={onClearHistory}
             >
-              <Trash2 size={13} /> Effacer
+              <Trash2 size={13} /> {t.clearBtn}
             </button>
           )}
         </div>
 
         {history.length === 0 ? (
-          <div className="history-empty">
-            Aucun mot de passe enregistré pour le moment.
-          </div>
+          <div className="history-empty">{t.historyEmpty}</div>
         ) : (
           <div className="history-list">
             {history.map((entry) => {
@@ -266,10 +269,11 @@ export function GeneratorView({
                         : "•".repeat(Math.min(entry.password.length, 20))}
                     </div>
                     <div className="history-meta">
-                      <span>{formatGeneratedAt(entry.generatedAt)}</span>
+                      <span>{formatGeneratedAt(entry.generatedAt, locale)}</span>
                       <span>·</span>
                       <span>
-                        {entry.password.length} car. ({entry.strengthLabel})
+                        {entry.password.length} {t.charsShort} (
+                        {strengthText(entry.strengthScore, entry.strengthLabel)})
                       </span>
                     </div>
                   </div>
@@ -278,7 +282,7 @@ export function GeneratorView({
                       type="button"
                       className="icon-btn"
                       onClick={() => toggleReveal(entry.id)}
-                      title={revealed ? "Masquer" : "Afficher"}
+                      title={revealed ? t.hideLabel : t.showLabel}
                     >
                       {revealed ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
@@ -288,7 +292,7 @@ export function GeneratorView({
                       onClick={() => handleCopyHistory(entry)}
                     >
                       {isCopied ? <Check size={13} /> : <Copy size={13} />}
-                      <span>{isCopied ? "Copié" : "Copier"}</span>
+                      <span>{isCopied ? t.copiedBtn : t.copyBtn}</span>
                     </button>
                   </div>
                 </div>
@@ -301,8 +305,8 @@ export function GeneratorView({
   );
 }
 
-function formatGeneratedAt(iso: string): string {
-  return new Date(iso).toLocaleString("fr-FR", {
+function formatGeneratedAt(iso: string, locale: string): string {
+  return new Date(iso).toLocaleString(locale, {
     dateStyle: "short",
     timeStyle: "medium",
   });

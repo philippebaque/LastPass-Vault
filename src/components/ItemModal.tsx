@@ -6,6 +6,7 @@ import type {
   VaultItemDetail,
 } from "../types";
 import { api, formatApiError } from "../api";
+import { useI18n } from "../i18n";
 
 interface ItemModalProps {
   mode: "create" | "edit";
@@ -24,6 +25,7 @@ export function ItemModal({
   onClose,
   onSaved,
 }: ItemModalProps) {
+  const { t } = useI18n();
   const [isSecureNote, setIsSecureNote] = useState(
     initialItem?.isSecureNote ?? false,
   );
@@ -58,14 +60,14 @@ export function ItemModal({
       setPassword(gen.password);
       setShowPassword(true);
     } catch (err) {
-      setError(formatApiError(err));
+      setError(formatApiError(err, t.unexpectedError));
     }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
-      setError("Le nom de l'élément est obligatoire.");
+      setError(t.nameRequiredError);
       return;
     }
 
@@ -97,7 +99,7 @@ export function ItemModal({
       await onSaved();
       onClose();
     } catch (err) {
-      setError(formatApiError(err));
+      setError(formatApiError(err, t.unexpectedError));
     } finally {
       setSaving(false);
     }
@@ -109,14 +111,14 @@ export function ItemModal({
         <div className="modal-header">
           <h3>
             {mode === "create"
-              ? "Nouvel élément dans le coffre"
-              : `Modifier « ${initialItem?.name ?? ""} »`}
+              ? t.createModalTitle
+              : t.editModalTitle(initialItem?.name ?? "")}
           </h3>
           <button
             type="button"
             className="icon-btn"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t.closeAria}
           >
             <X size={18} />
           </button>
@@ -129,14 +131,14 @@ export function ItemModal({
               className={!isSecureNote ? "active" : ""}
               onClick={() => setIsSecureNote(false)}
             >
-              <Globe size={15} /> Mot de passe
+              <Globe size={15} /> {t.typeLogin}
             </button>
             <button
               type="button"
               className={isSecureNote ? "active" : ""}
               onClick={() => setIsSecureNote(true)}
             >
-              <FileText size={15} /> Note sécurisée
+              <FileText size={15} /> {t.typeSecureNote}
             </button>
           </div>
         )}
@@ -144,24 +146,26 @@ export function ItemModal({
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-grid-2">
             <label className="field-group">
-              <span>Nom *</span>
+              <span>{t.nameRequiredLabel}</span>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={isSecureNote ? "Ex: Carte bancaire" : "Ex: GitHub"}
+                placeholder={
+                  isSecureNote ? t.namePlaceholderNote : t.namePlaceholderLogin
+                }
                 autoFocus
               />
             </label>
 
             <label className="field-group">
-              <span>Dossier</span>
+              <span>{t.folderLabel}</span>
               <input
                 type="text"
                 list="vault-groups-list"
                 value={group}
                 onChange={(e) => setGroup(e.target.value)}
-                placeholder="Ex: Travail, Perso, Finance"
+                placeholder={t.folderPlaceholder}
               />
               <datalist id="vault-groups-list">
                 {existingGroups.map((g) => (
@@ -174,39 +178,39 @@ export function ItemModal({
           {!isSecureNote && (
             <>
               <label className="field-group">
-                <span>URL du site</span>
+                <span>{t.siteUrlLabel}</span>
                 <input
                   type="text"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  placeholder="https://exemple.com"
+                  placeholder={t.siteUrlPlaceholder}
                 />
               </label>
 
               <label className="field-group">
-                <span>Identifiant / E-mail</span>
+                <span>{t.accountLabel}</span>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="alice@exemple.com"
+                  placeholder={t.accountPlaceholder}
                 />
               </label>
 
               <label className="field-group">
-                <span>Mot de passe</span>
+                <span>{t.passwordField}</span>
                 <div className="input-with-action">
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Saisir ou générer un mot de passe"
+                    placeholder={t.passwordInputPlaceholder}
                   />
                   <button
                     type="button"
                     className="icon-btn"
                     onClick={() => void handleGenerateInline()}
-                    title="Générer un mot de passe fort"
+                    title={t.generateStrongTitle}
                   >
                     <Sparkles size={16} />
                   </button>
@@ -214,7 +218,7 @@ export function ItemModal({
                     type="button"
                     className="icon-btn"
                     onClick={() => setShowPassword((v) => !v)}
-                    title="Afficher / masquer"
+                    title={showPassword ? t.hideLabel : t.showLabel}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -224,12 +228,12 @@ export function ItemModal({
           )}
 
           <label className="field-group">
-            <span>Notes</span>
+            <span>{t.notesField}</span>
             <textarea
               rows={isSecureNote ? 7 : 4}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Notes privées, codes de secours..."
+              placeholder={t.notesPlaceholder}
             />
           </label>
 
@@ -237,14 +241,14 @@ export function ItemModal({
 
           <div className="modal-actions">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              Annuler
+              {t.cancelBtn}
             </button>
             <button type="submit" className="btn-primary" disabled={saving}>
               {saving
-                ? "Enregistrement & synchro..."
+                ? t.savingSyncingBtn
                 : mode === "create"
-                  ? "Créer dans LastPass"
-                  : "Enregistrer"}
+                  ? t.createSubmitBtn
+                  : t.saveSubmitBtn}
             </button>
           </div>
         </form>

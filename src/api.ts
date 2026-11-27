@@ -16,14 +16,14 @@ import type {
   VaultItemSummary,
 } from "./types";
 
-export function formatApiError(err: unknown): string {
+export function formatApiError(err: unknown, fallback = "Unexpected error"): string {
   if (typeof err === "string") return err;
   if (err && typeof err === "object") {
     const obj = err as { kind?: string; message?: string };
     if (obj.message) return obj.message;
     if (obj.kind) return obj.kind;
   }
-  return "Une erreur inattendue s'est produite.";
+  return fallback;
 }
 
 export const api = {
