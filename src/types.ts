@@ -1,7 +1,18 @@
+export type ProviderKind = "lpassCli" | "nativeRust";
+
+export interface ProviderInfo {
+  kind: ProviderKind;
+  name: string;
+  available: boolean;
+  active: boolean;
+  badge: string;
+}
+
 export interface AuthStatus {
   loggedIn: boolean;
   username: string | null;
   providerName: string;
+  providerKind: ProviderKind;
   cliVersion: string | null;
 }
 

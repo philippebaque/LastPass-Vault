@@ -7,6 +7,8 @@ import type {
   LoginRequest,
   PasswordGenOptions,
   PasswordHistoryEntry,
+  ProviderInfo,
+  ProviderKind,
   SyncMode,
   UpdateItemRequest,
   VaultItemDetail,
@@ -24,6 +26,9 @@ export function formatApiError(err: unknown): string {
 }
 
 export const api = {
+  listProviders: () => invoke<ProviderInfo[]>("list_providers"),
+  selectProvider: (kind: ProviderKind) =>
+    invoke<AuthStatus>("select_provider", { kind }),
   authStatus: () => invoke<AuthStatus>("auth_status"),
   login: (req: LoginRequest) => invoke<LoginOutcome>("login", { req }),
   logout: () => invoke<void>("logout"),

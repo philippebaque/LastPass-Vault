@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react";
-import type { AuthStatus, LoginOutcome } from "../types";
+import { useEffect, useState } from "react";
+import { Cpu, Eye, EyeOff, KeyRound, Lock, ShieldCheck, Terminal } from "lucide-react";
+import type { AuthStatus, LoginOutcome, ProviderInfo, ProviderKind } from "../types";
 import { api, formatApiError } from "../api";
 
 interface LoginViewProps {
@@ -9,6 +9,8 @@ interface LoginViewProps {
 }
 
 export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
+  const [status, setStatus] = useState<AuthStatus | null>(initialStatus);
+  const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [username, setUsername] = useState(initialStatus?.username ?? "");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
@@ -17,6 +19,30 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void api
+      .listProviders()
+      .then((list) => setProviders(list))
+      .catch(() => {});
+  }, []);
+
+  async function handleSelectProvider(kind: ProviderKind) {
+    setError(null);
+    setOtpPrompt(null);
+    try {
+      const nextStatus = await api.selectProvider(kind);
+      setStatus(nextStatus);
+      setProviders((prev) =>
+        prev.map((p) => ({ ...p, active: p.kind === kind })),
+      );
+      if (nextStatus.loggedIn) {
+        onSuccess(nextStatus);
+      }
+    } catch (err) {
+      setError(formatApiError(err));
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,6 +74,8 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
     }
   }
 
+  const activeKind = status?.providerKind ?? "lpassCli";
+
   return (
     <div className="login-shell">
       <div className="login-drag" data-tauri-drag-region />
@@ -61,6 +89,27 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
             Ouvrez votre coffre-fort personnel sur macOS
           </p>
         </div>
+
+        {providers.length > 0 && (
+          <div className="provider-switcher" role="tablist" aria-label="Moteur LastPass">
+            {providers.map((p) => (
+              <button
+                key={p.kind}
+                type="button"
+                role="tab"
+                aria-selected={p.kind === activeKind}
+                disabled={!p.available || loading}
+                className={`provider-tab ${p.kind === activeKind ? "active" : ""}`}
+                onClick={() => void handleSelectProvider(p.kind)}
+                title={!p.available ? "lpass CLI non détecté sur ce Mac" : p.name}
+              >
+                {p.kind === "lpassCli" ? <Terminal size={14} /> : <Cpu size={14} />}
+                <span>{p.kind === "lpassCli" ? "lpass CLI" : "Autonome Rust"}</span>
+                <em className="provider-badge">{p.badge}</em>
+              </button>
+            ))}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="login-form">
           <label className="field-group">
@@ -140,8 +189,8 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
         <div className="login-footer">
           <ShieldCheck size={14} />
           <span>
-            Propulsé par {initialStatus?.providerName ?? "LastPass CLI"}
-            {initialStatus?.cliVersion ? ` · ${initialStatus.cliVersion}` : ""}
+            Propulsé par {status?.providerName ?? "LastPass CLI"}
+            {status?.cliVersion ? ` · ${status.cliVersion}` : ""}
           </span>
         </div>
       </div>

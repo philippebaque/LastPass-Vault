@@ -1,4 +1,5 @@
 pub mod lpass;
+pub mod native;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -25,12 +26,30 @@ pub enum VaultError {
     Io(String),
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ProviderKind {
+    LpassCli,
+    NativeRust,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderInfo {
+    pub kind: ProviderKind,
+    pub name: String,
+    pub available: bool,
+    pub active: bool,
+    pub badge: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AuthStatus {
     pub logged_in: bool,
     pub username: Option<String>,
     pub provider_name: String,
+    pub provider_kind: ProviderKind,
     pub cli_version: Option<String>,
 }
 

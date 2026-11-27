@@ -1,5 +1,5 @@
 use super::{
-    AuthStatus, CreateItemRequest, CustomField, LoginOutcome, LoginRequest, SyncMode,
+    AuthStatus, CreateItemRequest, CustomField, LoginOutcome, LoginRequest, ProviderKind, SyncMode,
     UpdateItemRequest, VaultError, VaultItemDetail, VaultItemSummary, VaultProvider,
 };
 use async_trait::async_trait;
@@ -120,6 +120,7 @@ impl VaultProvider for LpassCliProvider {
             logged_in: output.status.success() && username.is_some(),
             username,
             provider_name: self.provider_name().to_string(),
+            provider_kind: ProviderKind::LpassCli,
             cli_version,
         })
     }
