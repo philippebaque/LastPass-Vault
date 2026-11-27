@@ -36,7 +36,7 @@ export const api = {
   deleteItem: (id: string) => invoke<void>("delete_item", { id }),
   generatePassword: (opts: PasswordGenOptions) =>
     invoke<GeneratedPassword>("generate_new_password", { opts }),
-  copySecret: (secret: string, clearAfterSecs = 30) =>
+  copySecret: (secret: string, clearAfterSecs = 180) =>
     invoke<void>("copy_secret", { secret, clearAfterSecs }),
   clearClipboardNow: () => invoke<void>("clear_clipboard_now"),
 };

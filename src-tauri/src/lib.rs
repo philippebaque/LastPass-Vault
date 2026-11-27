@@ -90,7 +90,7 @@ fn copy_secret(
 ) -> Result<(), String> {
     state
         .clipboard
-        .copy_with_auto_clear(app, secret, clear_after_secs.unwrap_or(30))
+        .copy_with_auto_clear(app, secret, clear_after_secs.unwrap_or(180))
 }
 
 #[tauri::command]

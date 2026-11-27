@@ -38,7 +38,16 @@ import { ItemModal } from "./components/ItemModal";
 import { GeneratorView } from "./components/GeneratorView";
 import { SiteAvatar } from "./components/SiteAvatar";
 
-const CLIPBOARD_CLEAR_SECS = 30;
+const CLIPBOARD_CLEAR_SECS = 180;
+
+function formatCountdown(totalSecs: number): string {
+  const mins = Math.floor(totalSecs / 60);
+  const secs = totalSecs % 60;
+  if (mins > 0) {
+    return `${mins} min ${String(secs).padStart(2, "0")} s`;
+  }
+  return `${secs} s`;
+}
 
 export default function App() {
   const [auth, setAuth] = useState<AuthStatus | null>(null);
@@ -507,7 +516,7 @@ export default function App() {
           <div className="clipboard-bar">
             <span>
               Presse-papier actif — effacement automatique dans{" "}
-              <strong>{clipboardCountdown}s</strong>
+              <strong>{formatCountdown(clipboardCountdown)}</strong>
             </span>
             <button
               type="button"

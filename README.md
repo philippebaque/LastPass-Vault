@@ -8,7 +8,7 @@ Application macOS en **Rust + Tauri v2** inspirée de l'interface LastPass Andro
   - `vault/mod.rs` : définit le trait asynchrone `VaultProvider` qui isole l'interface et les commandes Tauri du moteur LastPass.
   - `vault/lpass.rs` : implémentation actuelle (`LpassCliProvider`) s'appuyant sur `lpass` CLI avec helper `LPASS_ASKPASS` sur socket Unix temporaire (`0600`) pour le mot de passe maître et le 2FA.
   - `password_gen.rs` : générateur de mots de passe cryptographique local (`rand`) avec calcul d'entropie.
-  - `clipboard.rs` : copie presse-papier (`arboard`) avec effacement automatique après 30 s via `tauri::async_runtime::spawn`.
+  - `clipboard.rs` : copie presse-papier (`arboard`) avec effacement automatique après 3 min via `tauri::async_runtime::spawn`.
 - **Frontend React / TypeScript** (`src/`) :
   - Connexion + validation 2FA (`LoginView.tsx`)
   - Barre latérale catégories / dossiers dynamiques / thème clair-sombre / activation des favicons (`App.tsx`)
