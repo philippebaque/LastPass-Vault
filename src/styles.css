@@ -102,6 +102,30 @@ body,
   box-shadow: var(--shadow-lg);
 }
 
+.login-lang-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.lang-select {
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang-select-compact {
+  padding: 4px 5px;
+  font-size: 11px;
+  background: var(--surface);
+}
+
 .login-brand {
   text-align: center;
   margin-bottom: 24px;
@@ -450,6 +474,7 @@ body,
   padding: 10px;
   border-top: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -458,13 +483,13 @@ body,
 .footer-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
+  gap: 5px;
+  padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 

@@ -40,19 +40,21 @@ import { ItemModal } from "./components/ItemModal";
 import { GeneratorView } from "./components/GeneratorView";
 import { SiteAvatar } from "./components/SiteAvatar";
 import { AboutModal } from "./components/AboutModal";
+import { LanguageSelector, useI18n } from "./i18n";
 
 const CLIPBOARD_CLEAR_SECS = 180;
 
-function formatCountdown(totalSecs: number): string {
+function formatCountdown(totalSecs: number, minShort: string, secShort: string): string {
   const mins = Math.floor(totalSecs / 60);
   const secs = totalSecs % 60;
   if (mins > 0) {
-    return `${mins} min ${String(secs).padStart(2, "0")} s`;
+    return `${mins} ${minShort} ${String(secs).padStart(2, "0")} ${secShort}`;
   }
-  return `${secs} s`;
+  return `${secs} ${secShort}`;
 }
 
 export default function App() {
+  const { lang, t } = useI18n();
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [booting, setBooting] = useState(true);
   const [items, setItems] = useState<VaultItemSummary[]>([]);
@@ -96,12 +98,12 @@ export default function App() {
   useEffect(() => {
     const unlistenPromise = listen("clipboard-cleared", () => {
       setClipboardCountdown(0);
-      setToast("Presse-papier effacé automatiquement");
+      setToast(t.clipboardCleared);
     });
     return () => {
       void unlistenPromise.then((u) => u());
     };
-  }, []);
+  }, [t.clipboardCleared]);
 
   useEffect(() => {
     if (clipboardCountdown <= 0) return;
@@ -113,8 +115,8 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   useEffect(() => {
@@ -133,27 +135,30 @@ export default function App() {
     };
   }, [openMenuItemId]);
 
-  const loadItems = useCallback(async (mode: "auto" | "now" | "no" = "auto") => {
-    setLoadingList(true);
-    setErrorBanner(null);
-    try {
-      const list = await api.listItems(mode);
-      setItems(list);
-    } catch (err) {
-      setErrorBanner(formatApiError(err));
-    } finally {
-      setLoadingList(false);
-    }
-  }, []);
+  const loadItems = useCallback(
+    async (mode: "auto" | "now" | "no" = "auto") => {
+      setLoadingList(true);
+      setErrorBanner(null);
+      try {
+        const list = await api.listItems(mode);
+        setItems(list);
+      } catch (err) {
+        setErrorBanner(formatApiError(err, t.unexpectedError));
+      } finally {
+        setLoadingList(false);
+      }
+    },
+    [t.unexpectedError],
+  );
 
   const loadHistory = useCallback(async () => {
     try {
       const entries = await api.getGeneratorHistory();
       setPasswordHistory(entries);
     } catch (err) {
-      setErrorBanner(formatApiError(err));
+      setErrorBanner(formatApiError(err, t.unexpectedError));
     }
-  }, []);
+  }, [t.unexpectedError]);
 
   useEffect(() => {
     async function init() {
@@ -164,13 +169,13 @@ export default function App() {
           await Promise.all([loadItems("auto"), loadHistory()]);
         }
       } catch (err) {
-        setErrorBanner(formatApiError(err));
+        setErrorBanner(formatApiError(err, t.unexpectedError));
       } finally {
         setBooting(false);
       }
     }
     void init();
-  }, [loadItems, loadHistory]);
+  }, [loadItems, loadHistory, t.unexpectedError]);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -188,27 +193,30 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [auth?.loggedIn]);
 
-  const selectItem = useCallback(async (id: string) => {
-    setSelectedId(id);
-    setSelectedDetail(null);
-    setLoadingDetail(true);
-    try {
-      const detail = await api.getItem(id);
-      setSelectedDetail(detail);
-    } catch (err) {
-      setErrorBanner(formatApiError(err));
-    } finally {
-      setLoadingDetail(false);
-    }
-  }, []);
+  const selectItem = useCallback(
+    async (id: string) => {
+      setSelectedId(id);
+      setSelectedDetail(null);
+      setLoadingDetail(true);
+      try {
+        const detail = await api.getItem(id);
+        setSelectedDetail(detail);
+      } catch (err) {
+        setErrorBanner(formatApiError(err, t.unexpectedError));
+      } finally {
+        setLoadingDetail(false);
+      }
+    },
+    [t.unexpectedError],
+  );
 
   async function handleCopy(secret: string, label: string) {
     try {
       await api.copySecret(secret, CLIPBOARD_CLEAR_SECS);
       setClipboardCountdown(CLIPBOARD_CLEAR_SECS);
-      setToast(`${label} copié`);
+      setToast(t.copiedToast(label));
     } catch (err) {
-      setErrorBanner(formatApiError(err));
+      setErrorBanner(formatApiError(err, t.unexpectedError));
     }
   }
 
@@ -219,10 +227,10 @@ export default function App() {
     e.stopPropagation();
     setOpenMenuItemId(null);
     if (!item.username) {
-      setToast("Aucun identifiant pour cette entrée");
+      setToast(t.noUsernameToast);
       return;
     }
-    await handleCopy(item.username, "Identifiant");
+    await handleCopy(item.username, t.usernameField);
   }
 
   async function handleQuickCopyPassword(e: React.MouseEvent, id: string) {
@@ -231,12 +239,12 @@ export default function App() {
     try {
       const detail = await api.getItem(id);
       if (!detail.password) {
-        setToast("Aucun mot de passe pour cette entrée");
+        setToast(t.noPasswordToast);
         return;
       }
-      await handleCopy(detail.password, "Mot de passe");
+      await handleCopy(detail.password, t.passwordField);
     } catch (err) {
-      setErrorBanner(formatApiError(err));
+      setErrorBanner(formatApiError(err, t.unexpectedError));
     }
   }
 
@@ -267,9 +275,9 @@ export default function App() {
       if (selectedId) {
         await selectItem(selectedId);
       }
-      setToast("Coffre synchronisé");
+      setToast(t.vaultSyncedToast);
     } catch (err) {
-      setErrorBanner(formatApiError(err));
+      setErrorBanner(formatApiError(err, t.unexpectedError));
     } finally {
       setSyncing(false);
     }
@@ -283,32 +291,35 @@ export default function App() {
     );
   }, [passwordHistory]);
 
-  const recordGeneratedPassword = useCallback((gen: GeneratedPassword) => {
-    if (recordedPasswordsRef.current.has(gen.password)) {
-      return;
-    }
-    recordedPasswordsRef.current.add(gen.password);
-    const next: PasswordHistoryEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      password: gen.password,
-      strengthLabel: gen.strengthLabel,
-      strengthScore: gen.strengthScore,
-      generatedAt: new Date().toISOString(),
-    };
-    setPasswordHistory((prev) => [next, ...prev].slice(0, 10));
-    void api
-      .pushGeneratorHistory(next)
-      .then((persisted) => setPasswordHistory(persisted))
-      .catch((err) => setErrorBanner(formatApiError(err)));
-  }, []);
+  const recordGeneratedPassword = useCallback(
+    (gen: GeneratedPassword) => {
+      if (recordedPasswordsRef.current.has(gen.password)) {
+        return;
+      }
+      recordedPasswordsRef.current.add(gen.password);
+      const next: PasswordHistoryEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        password: gen.password,
+        strengthLabel: gen.strengthLabel,
+        strengthScore: gen.strengthScore,
+        generatedAt: new Date().toISOString(),
+      };
+      setPasswordHistory((prev) => [next, ...prev].slice(0, 10));
+      void api
+        .pushGeneratorHistory(next)
+        .then((persisted) => setPasswordHistory(persisted))
+        .catch((err) => setErrorBanner(formatApiError(err, t.unexpectedError)));
+    },
+    [t.unexpectedError],
+  );
 
   const handleClearHistory = useCallback(() => {
     recordedPasswordsRef.current.clear();
     setPasswordHistory([]);
     void api
       .clearGeneratorHistory()
-      .catch((err) => setErrorBanner(formatApiError(err)));
-  }, []);
+      .catch((err) => setErrorBanner(formatApiError(err, t.unexpectedError)));
+  }, [t.unexpectedError]);
 
   async function handleLock() {
     try {
@@ -322,7 +333,7 @@ export default function App() {
       setPasswordHistory([]);
       setClipboardCountdown(0);
     } catch (err) {
-      setErrorBanner(formatApiError(err));
+      setErrorBanner(formatApiError(err, t.unexpectedError));
     }
   }
 
@@ -338,7 +349,7 @@ export default function App() {
       setPasswordHistory([]);
       setClipboardCountdown(0);
     } catch (err) {
-      setErrorBanner(formatApiError(err));
+      setErrorBanner(formatApiError(err, t.unexpectedError));
     }
   }
 
@@ -348,9 +359,9 @@ export default function App() {
       setSelectedId(null);
       setSelectedDetail(null);
       await loadItems("no");
-      setToast(`« ${item.name} » supprimé`);
+      setToast(t.deletedToast(item.name));
     } catch (err) {
-      setErrorBanner(formatApiError(err));
+      setErrorBanner(formatApiError(err, t.unexpectedError));
     }
   }
 
@@ -362,9 +373,9 @@ export default function App() {
       }
     }
     return Array.from(counts.entries()).sort((a, b) =>
-      a[0].localeCompare(b[0], "fr"),
+      a[0].localeCompare(b[0], lang),
     );
-  }, [items]);
+  }, [items, lang]);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -394,9 +405,9 @@ export default function App() {
       if (sortMode === "modified") {
         return Number(b.lastModifiedGmt || 0) - Number(a.lastModifiedGmt || 0);
       }
-      return a.name.localeCompare(b.name, "fr", { sensitivity: "base" });
+      return a.name.localeCompare(b.name, lang, { sensitivity: "base" });
     });
-  }, [items, category, search, sortMode]);
+  }, [items, category, search, sortMode, lang]);
 
   const selectedSummary = useMemo(
     () => items.find((i) => i.id === selectedId) ?? null,
@@ -409,7 +420,7 @@ export default function App() {
         <div className="brand-badge">
           <Lock size={26} />
         </div>
-        <p>Chargement de votre coffre LastPass...</p>
+        <p>{t.bootLoading}</p>
       </div>
     );
   }
@@ -430,7 +441,6 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {/* Sidebar inspirée du tiroir LastPass Android */}
       <aside className="sidebar">
         <div className="sidebar-drag" data-tauri-drag-region>
           <div className="sidebar-brand">
@@ -438,8 +448,8 @@ export default function App() {
               type="button"
               className="brand-dot brand-dot-btn"
               onClick={() => setAboutOpen(true)}
-              title="À propos de LastPass Vault"
-              aria-label="À propos de LastPass Vault"
+              title={t.aboutTitle}
+              aria-label={t.aboutTitle}
             >
               <Shield size={16} />
             </button>
@@ -453,13 +463,13 @@ export default function App() {
         </div>
 
         <nav className="sidebar-nav">
-          <div className="nav-section-label">Coffre</div>
+          <div className="nav-section-label">{t.navVault}</div>
           <button
             className={`nav-item ${category.kind === "all" ? "active" : ""}`}
             onClick={() => setCategory({ kind: "all" })}
           >
             <Layers size={16} />
-            <span>Tous les éléments</span>
+            <span>{t.navAllItems}</span>
             <span className="nav-count">{items.length}</span>
           </button>
 
@@ -468,7 +478,7 @@ export default function App() {
             onClick={() => setCategory({ kind: "favorites" })}
           >
             <Star size={16} />
-            <span>Favoris</span>
+            <span>{t.navFavorites}</span>
             <span className="nav-count">
               {items.filter((i) => i.favorite).length}
             </span>
@@ -479,7 +489,7 @@ export default function App() {
             onClick={() => setCategory({ kind: "passwords" })}
           >
             <KeyRound size={16} />
-            <span>Mots de passe</span>
+            <span>{t.navPasswords}</span>
             <span className="nav-count">
               {items.filter((i) => !i.isSecureNote).length}
             </span>
@@ -490,7 +500,7 @@ export default function App() {
             onClick={() => setCategory({ kind: "notes" })}
           >
             <FileText size={16} />
-            <span>Notes sécurisées</span>
+            <span>{t.navNotes}</span>
             <span className="nav-count">
               {items.filter((i) => i.isSecureNote).length}
             </span>
@@ -501,21 +511,21 @@ export default function App() {
             onClick={() => setCategory({ kind: "recent" })}
           >
             <Clock size={16} />
-            <span>Récents</span>
+            <span>{t.navRecent}</span>
           </button>
 
-          <div className="nav-section-label">Outils</div>
+          <div className="nav-section-label">{t.navTools}</div>
           <button
             className={`nav-item ${category.kind === "generator" ? "active" : ""}`}
             onClick={() => setCategory({ kind: "generator" })}
           >
             <Sparkles size={16} />
-            <span>Générateur</span>
+            <span>{t.navGenerator}</span>
           </button>
 
           {folders.length > 0 && (
             <>
-              <div className="nav-section-label">Dossiers ({folders.length})</div>
+              <div className="nav-section-label">{t.navFolders(folders.length)}</div>
               <div className="folder-list">
                 {folders.map(([folderName, count]) => (
                   <button
@@ -543,30 +553,27 @@ export default function App() {
             className="footer-btn"
             onClick={() => void handleSync()}
             disabled={syncing}
-            title="Synchroniser avec LastPass"
+            title={t.syncTooltip}
           >
             <RefreshCw size={15} className={syncing ? "spin" : ""} />
-            <span>{syncing ? "Synchro..." : "Synchroniser"}</span>
+            <span>{syncing ? t.syncingLabel : t.syncLabel}</span>
           </button>
 
           <div className="footer-icon-row">
+            <LanguageSelector compact />
             <button
               type="button"
               className={`icon-btn ${showFavicons ? "icon-active" : ""}`}
               onClick={() => setShowFavicons((v) => !v)}
-              title={
-                showFavicons
-                  ? "Icônes des sites activées (cliquer pour désactiver)"
-                  : "Icônes des sites désactivées (cliquer pour activer)"
-              }
+              title={showFavicons ? t.faviconsOnTitle : t.faviconsOffTitle}
             >
               <Globe size={16} />
             </button>
             <button
               type="button"
               className="icon-btn"
-              onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-              title={theme === "dark" ? "Mode clair" : "Mode sombre"}
+              onClick={() => setTheme((th) => (th === "dark" ? "light" : "dark"))}
+              title={theme === "dark" ? t.lightModeTitle : t.darkModeTitle}
             >
               {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
             </button>
@@ -575,7 +582,7 @@ export default function App() {
                 type="button"
                 className="icon-btn"
                 onClick={() => void handleLock()}
-                title="Verrouiller (Touch ID conservé)"
+                title={t.lockTooltip}
               >
                 <Lock size={16} />
               </button>
@@ -586,8 +593,8 @@ export default function App() {
               onClick={() => void handleLogout()}
               title={
                 auth.providerKind === "nativeRust"
-                  ? "Déconnexion complète (efface le cache local et Touch ID)"
-                  : "Verrouiller / Déconnexion"
+                  ? t.fullLogoutTooltip
+                  : t.cliLogoutTooltip
               }
             >
               <LogOut size={16} />
@@ -596,13 +603,14 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Main content area */}
       <main className="main-area">
         {clipboardCountdown > 0 && (
           <div className="clipboard-bar">
             <span>
-              Presse-papier actif — effacement automatique dans{" "}
-              <strong>{formatCountdown(clipboardCountdown)}</strong>
+              {t.clipboardActivePrefix}{" "}
+              <strong>
+                {formatCountdown(clipboardCountdown, t.minShort, t.secShort)}
+              </strong>
             </span>
             <button
               type="button"
@@ -612,7 +620,7 @@ export default function App() {
                 setClipboardCountdown(0);
               }}
             >
-              Effacer maintenant
+              {t.clearNow}
             </button>
           </div>
         )}
@@ -639,7 +647,6 @@ export default function App() {
           />
         ) : (
           <div className="split-pane">
-            {/* Middle list column */}
             <section className="list-column">
               <div className="list-toolbar" data-tauri-drag-region>
                 <div className="search-box">
@@ -649,7 +656,7 @@ export default function App() {
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Rechercher (⌘F)..."
+                    placeholder={t.searchPlaceholder}
                   />
                   {search && (
                     <button
@@ -666,26 +673,26 @@ export default function App() {
                   className="sort-select"
                   value={sortMode}
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
-                  aria-label="Trier par"
+                  aria-label={t.sortAria}
                 >
-                  <option value="name">Nom (A-Z)</option>
-                  <option value="recent">Récents</option>
-                  <option value="modified">Modifiés</option>
+                  <option value="name">{t.sortName}</option>
+                  <option value="recent">{t.sortRecent}</option>
+                  <option value="modified">{t.sortModified}</option>
                 </select>
               </div>
 
               <div className="items-scroll">
                 {loadingList ? (
-                  <div className="list-empty">Chargement du coffre...</div>
+                  <div className="list-empty">{t.loadingVault}</div>
                 ) : filteredItems.length === 0 ? (
                   <div className="list-empty">
-                    <p>Aucun élément trouvé.</p>
+                    <p>{t.noItemsFound}</p>
                     <button
                       type="button"
                       className="btn-secondary"
                       onClick={() => setModalMode("create")}
                     >
-                      <Plus size={15} /> Ajouter un élément
+                      <Plus size={15} /> {t.addItemBtn}
                     </button>
                   </div>
                 ) : (
@@ -732,7 +739,7 @@ export default function App() {
                           </div>
                           <div className="vault-card-sub truncate">
                             {item.isSecureNote
-                              ? item.group || "Note sécurisée"
+                              ? item.group || t.secureNoteFallback
                               : item.username || item.url || item.group || "—"}
                           </div>
                         </div>
@@ -742,7 +749,7 @@ export default function App() {
                             <button
                               type="button"
                               className="quick-copy-btn"
-                              title={`Copier l'identifiant (${item.username})`}
+                              title={t.copyUsernameTitle(item.username)}
                               onClick={(e) => void handleQuickCopyUsername(e, item)}
                             >
                               <User size={14} />
@@ -752,7 +759,7 @@ export default function App() {
                             <button
                               type="button"
                               className="quick-copy-btn"
-                              title="Copier le mot de passe"
+                              title={t.copyPasswordLabel}
                               onClick={(e) => void handleQuickCopyPassword(e, item.id)}
                             >
                               <KeyRound size={14} />
@@ -761,7 +768,7 @@ export default function App() {
                           <button
                             type="button"
                             className="quick-copy-btn"
-                            title="Plus d'actions"
+                            title={t.moreActionsTitle}
                             onClick={(e) => {
                               e.stopPropagation();
                               setOpenMenuItemId(
@@ -784,7 +791,7 @@ export default function App() {
                                 onClick={(e) => void handleQuickCopyUsername(e, item)}
                               >
                                 <User size={14} />
-                                <span>Copier l'identifiant</span>
+                                <span>{t.copyUsernameLabel}</span>
                               </button>
                             )}
                             {!item.isSecureNote && (
@@ -793,7 +800,7 @@ export default function App() {
                                 onClick={(e) => void handleQuickCopyPassword(e, item.id)}
                               >
                                 <KeyRound size={14} />
-                                <span>Copier le mot de passe</span>
+                                <span>{t.copyPasswordLabel}</span>
                               </button>
                             )}
                             {!item.isSecureNote &&
@@ -806,7 +813,7 @@ export default function App() {
                                   }
                                 >
                                   <ExternalLink size={14} />
-                                  <span>Ouvrir le site</span>
+                                  <span>{t.openSiteLabel}</span>
                                 </button>
                               )}
                             <button
@@ -819,7 +826,7 @@ export default function App() {
                               }}
                             >
                               <Edit3 size={14} />
-                              <span>Modifier</span>
+                              <span>{t.editLabel}</span>
                             </button>
                           </div>
                         )}
@@ -829,18 +836,16 @@ export default function App() {
                 )}
               </div>
 
-              {/* Floating Action Button style Android */}
               <button
                 type="button"
                 className="fab-add"
                 onClick={() => setModalMode("create")}
-                title="Nouvel élément (⌘N)"
+                title={t.newItemTitle}
               >
                 <Plus size={22} />
               </button>
             </section>
 
-            {/* Right detail column */}
             <section className="detail-column">
               <ItemDetail
                 summary={selectedSummary}
@@ -870,11 +875,7 @@ export default function App() {
             if (modalMode === "edit" && selectedId) {
               await selectItem(selectedId);
             }
-            setToast(
-              modalMode === "create"
-                ? "Élément ajouté et synchronisé"
-                : "Modifications enregistrées",
-            );
+            setToast(modalMode === "create" ? t.addedToast : t.updatedToast);
           }}
         />
       )}

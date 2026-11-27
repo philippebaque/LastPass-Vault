@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { AlertTriangle, Calendar, Code2, Heart, Mail, Shield, X } from "lucide-react";
+import { useI18n } from "../i18n";
 
 interface AboutModalProps {
   onClose: () => void;
 }
 
 export function AboutModal({ onClose }: AboutModalProps) {
+  const { t } = useI18n();
   const [version, setVersion] = useState("0.1.0");
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
             type="button"
             className="icon-btn"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t.closeAria}
           >
             <X size={18} />
           </button>
@@ -42,7 +44,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
             <Shield size={28} strokeWidth={2.2} />
           </div>
           <h2>LastPass Vault</h2>
-          <div className="about-version">Version {version}</div>
+          <div className="about-version">{t.aboutVersion(version)}</div>
         </div>
 
         <div className="about-meta-card">
@@ -50,7 +52,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
             <Code2 size={15} />
             <div>
               <strong>Philippe BAQUÉ</strong>
-              <span>Architecte de développement</span>
+              <span>{t.aboutRole}</span>
             </div>
           </div>
           <div className="about-meta-row">
@@ -61,48 +63,30 @@ export function AboutModal({ onClose }: AboutModalProps) {
           </div>
           <div className="about-meta-row">
             <Calendar size={15} />
-            <span>Créée le 25 novembre 2026</span>
+            <span>{t.aboutCreatedOn}</span>
           </div>
         </div>
 
         <div className="about-story">
           <p>
-            <Heart size={15} className="about-heart" fill="currentColor" /> Créée
-            avec amour ❤️ par un développeur indépendant (architecte de
-            développement), avec l'aide de l'IA de Google, pour pallier le
-            manque d'ergonomie de l'application macOS proposée par LastPass.
+            <Heart size={15} className="about-heart" fill="currentColor" />{" "}
+            {t.aboutStory}
           </p>
-          <p className="about-independence">
-            Projet indépendant : son auteur n'est ni membre, ni affilié, ni
-            mandaté par la société LastPass.
-          </p>
+          <p className="about-independence">{t.aboutIndependent}</p>
         </div>
 
         <div className="about-disclaimer">
           <div className="about-disclaimer-title">
             <AlertTriangle size={15} />
-            <span>Avertissement & non-responsabilité</span>
+            <span>{t.aboutDisclaimerTitle}</span>
           </div>
-          <p>
-            Cette application est fournie « en l'état », sans aucune garantie
-            expresse ou implicite quant à son fonctionnement, sa sécurité ou
-            l'intégrité des données. Avant toute utilisation sur un coffre réel,
-            vérifiez son comportement, évaluez les conséquences possibles et
-            conservez une sauvegarde à jour de vos identifiants — sinon, ne
-            l'utilisez pas.
-          </p>
-          <p>
-            L'utilisation se fait sous l'entière et exclusive responsabilité de
-            l'usager. Le développeur décline toute responsabilité en cas de
-            dysfonctionnement, mauvais usage, perte, altération ou divulgation de
-            données, ou de tout préjudice direct ou indirect lié à cette
-            application.
-          </p>
+          <p>{t.aboutDisclaimerP1}</p>
+          <p>{t.aboutDisclaimerP2}</p>
         </div>
 
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={onClose}>
-            Fermer
+            {t.closeBtn}
           </button>
         </div>
       </div>
