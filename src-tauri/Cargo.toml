@@ -1,6 +1,6 @@
 [package]
 name = "lastpass-mac"
-version = "2.1.3"
+version = "2.2.0"
 description = "Interface macOS moderne pour gérer votre coffre LastPass"
 authors = ["philoxera"]
 edition = "2021"
