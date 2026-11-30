@@ -192,7 +192,7 @@ export interface Translations {
   // About modal
   aboutVersion: (v: string) => string;
   aboutRole: string;
-  aboutCreatedOn: string;
+  aboutBuiltOn: (dateTime: string) => string;
   aboutStory: string;
   aboutIndependent: string;
   aboutDisclaimerTitle: string;
@@ -358,7 +358,7 @@ const fr: Translations = {
 
   aboutVersion: (v) => `Version ${v}`,
   aboutRole: "Architecte de développement",
-  aboutCreatedOn: "Créée le 25 novembre 2026",
+  aboutBuiltOn: (dt) => `Compilée le ${dt}`,
   aboutStory:
     "Créée avec amour ❤️ par un développeur indépendant (architecte de développement), avec l'aide de l'IA de Google, pour pallier le manque d'ergonomie de l'application macOS proposée par LastPass.",
   aboutIndependent:
@@ -527,7 +527,7 @@ const en: Translations = {
 
   aboutVersion: (v) => `Version ${v}`,
   aboutRole: "Development Architect",
-  aboutCreatedOn: "Created November 25, 2026",
+  aboutBuiltOn: (dt) => `Built on ${dt}`,
   aboutStory:
     "Built with love ❤️ by an independent developer (Development Architect), with help from Google AI, to overcome the usability shortcomings of LastPass's official macOS app.",
   aboutIndependent:
@@ -697,7 +697,7 @@ const de: Translations = {
 
   aboutVersion: (v) => `Version ${v}`,
   aboutRole: "Entwicklungsarchitekt",
-  aboutCreatedOn: "Erstellt am 25. November 2026",
+  aboutBuiltOn: (dt) => `Kompiliert am ${dt}`,
   aboutStory:
     "Mit Liebe ❤️ von einem unabhängigen Entwickler (Entwicklungsarchitekt) mit Unterstützung der Google-KI erstellt, um die Bedienbarkeit der offiziellen macOS-App von LastPass zu verbessern.",
   aboutIndependent:
@@ -867,7 +867,7 @@ const es: Translations = {
 
   aboutVersion: (v) => `Versión ${v}`,
   aboutRole: "Arquitecto de desarrollo",
-  aboutCreatedOn: "Creada el 25 de noviembre de 2026",
+  aboutBuiltOn: (dt) => `Compilada el ${dt}`,
   aboutStory:
     "Creada con cariño ❤️ por un desarrollador independiente (arquitecto de desarrollo), con la ayuda de la IA de Google, para suplir la falta de ergonomía de la aplicación macOS oficial de LastPass.",
   aboutIndependent:
@@ -1037,7 +1037,7 @@ const it: Translations = {
 
   aboutVersion: (v) => `Versione ${v}`,
   aboutRole: "Architetto dello sviluppo",
-  aboutCreatedOn: "Creata il 25 novembre 2026",
+  aboutBuiltOn: (dt) => `Compilata il ${dt}`,
   aboutStory:
     "Creata con amore ❤️ da uno sviluppatore indipendente (architetto dello sviluppo), con l'aiuto dell'IA di Google, per colmare le carenze ergonomiche dell'app macOS ufficiale di LastPass.",
   aboutIndependent:
