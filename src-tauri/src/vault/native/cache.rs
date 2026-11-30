@@ -4,6 +4,7 @@ use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -32,12 +33,43 @@ impl Drop for CachedVaultData {
 }
 
 pub fn default_app_data_dir() -> Result<PathBuf, VaultError> {
-    let home = std::env::var("HOME")
-        .map_err(|_| VaultError::Io("Variable HOME introuvable.".into()))?;
-    let dir = PathBuf::from(home)
-        .join("Library")
-        .join("Application Support")
-        .join(APP_SUPPORT_SUBDIR);
+    #[cfg(target_os = "macos")]
+    let dir = {
+        let home = std::env::var("HOME")
+            .map_err(|_| VaultError::Io("Variable HOME introuvable.".into()))?;
+        PathBuf::from(home)
+            .join("Library")
+            .join("Application Support")
+            .join(APP_SUPPORT_SUBDIR)
+    };
+
+    #[cfg(target_os = "windows")]
+    let dir = {
+        let base = std::env::var_os("LOCALAPPDATA")
+            .or_else(|| std::env::var_os("APPDATA"))
+            .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("USERPROFILE")
+                    .map(|p| PathBuf::from(p).join("AppData").join("Local"))
+            })
+            .ok_or_else(|| {
+                VaultError::Io("Dossier utilisateur Windows (LOCALAPPDATA) introuvable.".into())
+            })?;
+        base.join("LastPassVault")
+    };
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let dir = {
+        let base = std::env::var_os("XDG_DATA_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local").join("share"))
+            })
+            .ok_or_else(|| VaultError::Io("Variable HOME / XDG_DATA_HOME introuvable.".into()))?;
+        base.join("lastpass-vault")
+    };
+
     ensure_private_dir(&dir)?;
     Ok(dir)
 }
@@ -47,6 +79,7 @@ pub fn ensure_private_dir(dir: &Path) -> Result<(), VaultError> {
         fs::create_dir_all(dir)
             .map_err(|e| VaultError::Io(format!("Création dossier cache impossible : {e}")))?;
     }
+    #[cfg(unix)]
     let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
     Ok(())
 }
@@ -58,9 +91,11 @@ fn write_private_file(path: &Path, bytes: &[u8]) -> Result<(), VaultError> {
     let tmp = path.with_extension("tmp");
     fs::write(&tmp, bytes)
         .map_err(|e| VaultError::Io(format!("Écriture fichier privé échouée : {e}")))?;
+    #[cfg(unix)]
     let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600));
     fs::rename(&tmp, path)
         .map_err(|e| VaultError::Io(format!("Renommage atomique échoué : {e}")))?;
+    #[cfg(unix)]
     let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
     Ok(())
 }

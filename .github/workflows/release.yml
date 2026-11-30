@@ -1,4 +1,4 @@
-name: Release macOS Universal
+name: Release Cross-Platform
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v2.1.2)"
+        description: "Release tag (e.g. v2.2.0)"
         required: true
         type: string
 
@@ -58,7 +58,7 @@ jobs:
               const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8");
               fs.writeFileSync("src-tauri/Cargo.toml", cargo.replace(/^version = ".*"$/m, `version = "${v}"`));
               const lock = fs.readFileSync("src-tauri/Cargo.lock", "utf8");
-              fs.writeFileSync("src-tauri/Cargo.lock", lock.replace(/(name = "lastpass-mac"\nversion = ")[^"]*(")/, `$1${v}$2`));
+              fs.writeFileSync("src-tauri/Cargo.lock", lock.replace(/(name = "lastpass-mac"\r?\nversion = ")[^"]*(")/, `$1${v}$2`));
             ' "$APP_VER"
           fi
 
@@ -72,23 +72,195 @@ jobs:
       - name: Build Universal macOS .app & .dmg
         run: npx tauri build --target universal-apple-darwin --bundles dmg,app
 
-      - name: Verify Universal binary & generate SHA-256 checksum
+      - name: Verify Universal binary & stage macOS artifact
         shell: bash
         run: |
           APP_BIN="src-tauri/target/universal-apple-darwin/release/bundle/macos/LastPass Vault.app/Contents/MacOS/lastpass-mac"
           lipo -info "$APP_BIN"
           otool -L "$APP_BIN"
-          cd src-tauri/target/universal-apple-darwin/release/bundle/dmg
-          mv *.dmg LastPass.Vault.dmg
-          shasum -a 256 LastPass.Vault.dmg > SHA256SUMS.txt
+          mkdir -p release-assets
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg release-assets/LastPass.Vault.dmg
+
+      - name: Upload macOS release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: release-assets/*
+
+  release-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Sync app version from release tag
+        shell: bash
+        run: |
+          RAW_TAG="${{ inputs.tag || github.ref_name }}"
+          APP_VER="${RAW_TAG#v}"
+          if [[ "$APP_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.+].*)?$ ]]; then
+            node -e '
+              const fs = require("fs");
+              const v = process.argv[1];
+              for (const p of ["package.json", "src-tauri/tauri.conf.json"]) {
+                const j = JSON.parse(fs.readFileSync(p, "utf8"));
+                j.version = v;
+                fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+              }
+              const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8");
+              fs.writeFileSync("src-tauri/Cargo.toml", cargo.replace(/^version = ".*"$/m, `version = "${v}"`));
+              const lock = fs.readFileSync("src-tauri/Cargo.lock", "utf8");
+              fs.writeFileSync("src-tauri/Cargo.lock", lock.replace(/(name = "lastpass-mac"\r?\nversion = ")[^"]*(")/, `$1${v}$2`));
+            ' "$APP_VER"
+          fi
+
+      - name: TypeScript & Vite build
+        run: npm run build
+
+      - name: Run Rust unit tests
+        working-directory: src-tauri
+        run: cargo test --locked
+
+      - name: Build Windows NSIS & MSI installers
+        run: npx tauri build --bundles nsis,msi
+
+      - name: Stage Windows artifacts
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          cp src-tauri/target/release/bundle/nsis/*.exe release-assets/LastPass.Vault.Setup.exe
+          cp src-tauri/target/release/bundle/msi/*.msi release-assets/LastPass.Vault.msi
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: release-assets/*
+
+  release-linux:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libfuse2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Sync app version from release tag
+        shell: bash
+        run: |
+          RAW_TAG="${{ inputs.tag || github.ref_name }}"
+          APP_VER="${RAW_TAG#v}"
+          if [[ "$APP_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.+].*)?$ ]]; then
+            node -e '
+              const fs = require("fs");
+              const v = process.argv[1];
+              for (const p of ["package.json", "src-tauri/tauri.conf.json"]) {
+                const j = JSON.parse(fs.readFileSync(p, "utf8"));
+                j.version = v;
+                fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+              }
+              const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8");
+              fs.writeFileSync("src-tauri/Cargo.toml", cargo.replace(/^version = ".*"$/m, `version = "${v}"`));
+              const lock = fs.readFileSync("src-tauri/Cargo.lock", "utf8");
+              fs.writeFileSync("src-tauri/Cargo.lock", lock.replace(/(name = "lastpass-mac"\r?\nversion = ")[^"]*(")/, `$1${v}$2`));
+            ' "$APP_VER"
+          fi
+
+      - name: TypeScript & Vite build
+        run: npm run build
+
+      - name: Run Rust unit tests
+        working-directory: src-tauri
+        run: cargo test --locked
+
+      - name: Build Linux .deb & .AppImage
+        run: npx tauri build --bundles deb,appimage
+
+      - name: Stage Linux artifacts
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          cp src-tauri/target/release/bundle/deb/*.deb release-assets/LastPass.Vault_amd64.deb
+          cp src-tauri/target/release/bundle/appimage/*.AppImage release-assets/LastPass.Vault_amd64.AppImage
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: release-assets/*
+
+  publish-release:
+    needs: [release-macos, release-windows, release-linux]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-artifacts
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: dist-artifacts
+        run: |
+          sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
-          name: LastPass Vault ${{ inputs.tag || github.ref_name }} (Universal macOS)
+          name: LastPass Vault ${{ inputs.tag || github.ref_name }} (macOS, Windows & Linux)
           generate_release_notes: true
           files: |
-            src-tauri/target/universal-apple-darwin/release/bundle/dmg/LastPass.Vault.dmg
-            src-tauri/target/universal-apple-darwin/release/bundle/dmg/SHA256SUMS.txt
+            dist-artifacts/*

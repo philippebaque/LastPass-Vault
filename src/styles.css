@@ -380,6 +380,11 @@ body,
   border-bottom: 1px solid var(--border);
 }
 
+[data-os="windows"] .sidebar-drag,
+[data-os="linux"] .sidebar-drag {
+  padding-top: 16px;
+}
+
 .sidebar-brand {
   display: flex;
   align-items: center;
