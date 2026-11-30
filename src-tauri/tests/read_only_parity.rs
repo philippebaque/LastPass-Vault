@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 use lastpass_mac_lib::vault::lpass::LpassCliProvider;
 use lastpass_mac_lib::vault::native::NativeLastPassProvider;
 use lastpass_mac_lib::vault::{LoginOutcome, LoginRequest, SyncMode, VaultProvider};
