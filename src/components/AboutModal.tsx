@@ -1,19 +1,33 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { AlertTriangle, Calendar, Code2, Heart, Mail, Shield, X } from "lucide-react";
-import { useI18n } from "../i18n";
+import { LANGUAGE_OPTIONS, useI18n } from "../i18n";
 
 interface AboutModalProps {
   onClose: () => void;
 }
 
 export function AboutModal({ onClose }: AboutModalProps) {
-  const { t } = useI18n();
-  const [version, setVersion] = useState("0.1.0");
+  const { lang, t } = useI18n();
+  const [version, setVersion] = useState(__APP_VERSION__);
+
+  const formattedBuildDate = useMemo(() => {
+    const locale = LANGUAGE_OPTIONS.find((o) => o.code === lang)?.locale ?? "en-US";
+    const parsed = new Date(__BUILD_TIMESTAMP__);
+    if (Number.isNaN(parsed.getTime())) {
+      return __BUILD_TIMESTAMP__;
+    }
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: "long",
+      timeStyle: "short",
+    }).format(parsed);
+  }, [lang]);
 
   useEffect(() => {
     void getVersion()
-      .then((v) => setVersion(v))
+      .then((v) => {
+        if (v) setVersion(v);
+      })
       .catch(() => {});
   }, []);
 
@@ -63,7 +77,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
           </div>
           <div className="about-meta-row">
             <Calendar size={15} />
-            <span>{t.aboutCreatedOn}</span>
+            <span>{t.aboutBuiltOn(formattedBuildDate)}</span>
           </div>
         </div>
 
