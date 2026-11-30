@@ -37,6 +37,8 @@ struct UnlockedSession {
     accts_version: String,
     csrf_token: Option<String>,
     has_http_session: bool,
+    url_encryption: bool,
+    url_logging: bool,
     vault: ParsedVault,
 }
 
@@ -161,6 +163,8 @@ impl NativeLastPassProvider {
             accts_version,
             csrf_token: Some(info.token),
             has_http_session: true,
+            url_encryption: info.url_encryption,
+            url_logging: info.url_logging,
             vault,
         });
 
@@ -320,6 +324,8 @@ impl NativeLastPassProvider {
             accts_version: meta.accts_version.clone(),
             csrf_token: None,
             has_http_session: false,
+            url_encryption: false,
+            url_logging: false,
             vault,
         });
 
@@ -529,6 +535,8 @@ impl VaultProvider for NativeLastPassProvider {
                 token,
                 master_key: &s.master_key,
                 shares: &s.vault.shares,
+                url_encryption: s.url_encryption,
+                url_logging: s.url_logging,
             };
             write::build_create_form(&ctx, &req)?
         };
@@ -552,6 +560,8 @@ impl VaultProvider for NativeLastPassProvider {
                 token,
                 master_key: &s.master_key,
                 shares: &s.vault.shares,
+                url_encryption: s.url_encryption,
+                url_logging: s.url_logging,
             };
             write::build_update_form(&ctx, current, &req)?
         };
@@ -570,7 +580,7 @@ impl VaultProvider for NativeLastPassProvider {
                 .iter()
                 .find(|a| a.id == id)
                 .ok_or_else(|| VaultError::NotFound(format!("Entrée {id} introuvable.")))?;
-            write::build_delete_form(token, current)
+            write::build_delete_form(token, current, s.url_logging)
         };
         write::post_show_website(&self.http, &form).await?;
         self.sync().await

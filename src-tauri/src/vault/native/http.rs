@@ -2,7 +2,9 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use quick_xml::events::Event;
 use quick_xml::{Reader, XmlVersion};
+use reqwest::cookie::{CookieStore, Jar};
 use reqwest::Client;
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::vault::VaultError;
@@ -13,9 +15,12 @@ const USER_AGENT: &str = "LastPass-CLI/1.6.0";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HttpSessionInfo {
     pub token: String,
+    pub session_id: String,
     pub private_key_enc: String,
     pub accts_version: String,
     pub uid: String,
+    pub url_encryption: bool,
+    pub url_logging: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,6 +60,7 @@ pub struct HttpLoginParams<'a> {
 #[derive(Clone)]
 pub struct LastPassHttpClient {
     client: Client,
+    jar: Arc<Jar>,
     base_url: String,
 }
 
@@ -64,8 +70,9 @@ impl LastPassHttpClient {
     }
 
     pub fn with_base_url(base_url: &str) -> Result<Self, VaultError> {
+        let jar = Arc::new(Jar::default());
         let client = Client::builder()
-            .cookie_store(true)
+            .cookie_provider(jar.clone())
             .https_only(base_url.starts_with("https://"))
             .user_agent(USER_AGENT)
             .connect_timeout(Duration::from_secs(15))
@@ -75,6 +82,7 @@ impl LastPassHttpClient {
 
         Ok(Self {
             client,
+            jar,
             base_url: base_url.trim_end_matches('/').to_string(),
         })
     }
@@ -174,11 +182,28 @@ impl LastPassHttpClient {
             )));
         }
 
+        let resp_url = resp.url().clone();
         let xml = resp
             .text()
             .await
             .map_err(|e| VaultError::ParseError(format!("Lecture réponse login.php : {e}")))?;
-        parse_login_xml(&xml)
+        let parsed = parse_login_xml(&xml)?;
+        if let HttpLoginResult::Ok(ref info) = parsed {
+            if !info.session_id.is_empty() {
+                let has_phpsessid = self
+                    .jar
+                    .cookies(&resp_url)
+                    .and_then(|v| v.to_str().ok().map(|s| s.contains("PHPSESSID=")))
+                    .unwrap_or(false);
+                if !has_phpsessid {
+                    self.jar.add_cookie_str(
+                        &format!("PHPSESSID={}; Path=/; Secure", info.session_id),
+                        &resp_url,
+                    );
+                }
+            }
+        }
+        Ok(parsed)
     }
 
     pub async fn trust_device(
@@ -311,9 +336,12 @@ pub fn parse_login_xml(xml: &str) -> Result<HttpLoginResult, VaultError> {
                 if name.as_ref() == "ok" {
                     let mut info = HttpSessionInfo {
                         token: String::new(),
+                        session_id: String::new(),
                         private_key_enc: String::new(),
                         accts_version: String::new(),
                         uid: String::new(),
+                        url_encryption: false,
+                        url_logging: false,
                     };
                     for attr in e.attributes().flatten() {
                         let key = attr.key.as_ref();
@@ -323,9 +351,12 @@ pub fn parse_login_xml(xml: &str) -> Result<HttpLoginResult, VaultError> {
                             .unwrap_or_default();
                         match key {
                             "token" => info.token = val,
+                            "sessionid" => info.session_id = val,
                             "privatekeyenc" => info.private_key_enc = val,
                             "accts_version" => info.accts_version = val,
                             "uid" => info.uid = val,
+                            "url_encryption" => info.url_encryption = val == "1",
+                            "url_logging" => info.url_logging = val == "1",
                             _ => {}
                         }
                     }
@@ -464,15 +495,18 @@ mod tests {
 
     #[test]
     fn parses_ok_login_xml() {
-        let xml = r#"<response><ok uid="12345" sessionid="sess" token="csrf_tok" accts_version="42" privatekeyenc="abc123"/></response>"#;
+        let xml = r#"<response><ok uid="12345" sessionid="sess" token="csrf_tok" accts_version="42" privatekeyenc="abc123" url_encryption="1" url_logging="0"/></response>"#;
         let res = parse_login_xml(xml).expect("parse ok");
         assert_eq!(
             res,
             HttpLoginResult::Ok(HttpSessionInfo {
                 token: "csrf_tok".into(),
+                session_id: "sess".into(),
                 private_key_enc: "abc123".into(),
                 accts_version: "42".into(),
                 uid: "12345".into(),
+                url_encryption: true,
+                url_logging: false,
             })
         );
     }

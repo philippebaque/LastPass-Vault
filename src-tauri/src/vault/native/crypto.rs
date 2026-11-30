@@ -213,7 +213,11 @@ pub fn decrypt_aes256_b64(key: &[u8; 32], encoded: &str) -> Result<String, Vault
 }
 
 /// Chiffre une chaîne au format API LastPass `!base64(iv)|base64(ct)`.
+/// Conforme à `_encrypt_and_base64` de `lastpass-cli` : une chaîne vide reste vide.
 pub fn encrypt_aes256_cbc_b64(key: &[u8; 32], plaintext: &str) -> Result<String, VaultError> {
+    if plaintext.is_empty() {
+        return Ok(String::new());
+    }
     let mut iv = [0u8; 16];
     rand::rng().fill_bytes(&mut iv);
     let encryptor = cbc::Encryptor::<Aes256>::new_from_slices(key, &iv)
