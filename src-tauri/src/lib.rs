@@ -8,6 +8,7 @@ use history::{HistoryStore, PasswordHistoryEntry};
 use password_gen::{generate_password, GeneratedPassword, PasswordGenOptions};
 use std::sync::{Arc, RwLock};
 use tauri::{AppHandle, State};
+#[cfg(unix)]
 use vault::lpass::{maybe_run_askpass_helper, LpassCliProvider};
 use vault::native::NativeLastPassProvider;
 use vault::{
@@ -24,9 +25,12 @@ struct ProviderManager {
 
 impl ProviderManager {
     fn new() -> Self {
+        #[cfg(unix)]
         let lpass = LpassCliProvider::new()
             .ok()
             .map(|p| Arc::new(p) as Arc<dyn VaultProvider>);
+        #[cfg(not(unix))]
+        let lpass: Option<Arc<dyn VaultProvider>> = None;
         let native = Arc::new(NativeLastPassProvider::new());
         Self {
             active: RwLock::new(ProviderKind::NativeRust),
@@ -252,6 +256,7 @@ async fn clear_generator_history(state: State<'_, AppState>) -> Result<(), Strin
 }
 
 pub fn run() {
+    #[cfg(unix)]
     if let Some(exit_code) = maybe_run_askpass_helper() {
         std::process::exit(exit_code);
     }

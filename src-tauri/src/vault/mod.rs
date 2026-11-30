@@ -1,3 +1,4 @@
+#[cfg(unix)]
 pub mod lpass;
 pub mod native;
 
@@ -8,7 +9,7 @@ use thiserror::Error;
 #[derive(Debug, Error, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "message")]
 pub enum VaultError {
-    #[error("lpass CLI introuvable. Installez lastpass-cli (brew install lastpass-cli).")]
+    #[error("lpass CLI introuvable. Installez lastpass-cli.")]
     CliNotFound,
     #[error("Non connecté à LastPass.")]
     NotLoggedIn,

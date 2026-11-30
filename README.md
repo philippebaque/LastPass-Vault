@@ -1,14 +1,17 @@
-# LastPass Vault (macOS)
+# LastPass Vault (macOS, Windows & Linux)
 
-A fast, standalone **macOS native LastPass client** built with **Rust & Tauri v2** — featuring a **100% pure-Rust LastPass protocol engine** with zero external CLI (`lpass`) or OpenSSL dependencies, macOS **Touch ID & Keychain** quick unlock, and **Universal (`arm64` + `x86_64`)** support.
+A fast, standalone **cross-platform native LastPass client** built with **Rust & Tauri v2** — featuring a **100% pure-Rust LastPass protocol engine** with zero external CLI (`lpass`) or OpenSSL dependencies, native OS credential storage (**Touch ID & Keychain** on macOS, **Windows Hello & Credential Manager** on Windows, **Secret Service** on Linux), and **Universal (`arm64` + `x86_64`) macOS**, **Windows (`.exe`/`.msi`)**, and **Linux (`.AppImage`/`.deb`)** builds.
 
-[![Download Latest Release](https://img.shields.io/github/v/release/philippebaque/LastPass-Vault?label=Download%20macOS%20Universal%20.dmg&color=d32d27)](https://github.com/philippebaque/LastPass-Vault/releases/latest)
+[![Download Latest Release](https://img.shields.io/github/v/release/philippebaque/LastPass-Vault?label=Download%20Latest%20Release&color=d32d27)](https://github.com/philippebaque/LastPass-Vault/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Download**: Get [`LastPass Vault.dmg`](https://github.com/philippebaque/LastPass-Vault/releases/latest) (compatible with both **Apple Silicon** M1–M4 and **Intel** Macs), or install via **Homebrew**:
-> ```bash
-> brew install --cask --no-quarantine philippebaque/tap/lastpass-vault
-> ```
+> **Download**:
+> - **macOS (Apple Silicon & Intel)**: [`LastPass Vault.dmg`](https://github.com/philippebaque/LastPass-Vault/releases/latest) or via **Homebrew**:
+>   ```bash
+>   brew install --cask --no-quarantine philippebaque/tap/lastpass-vault
+>   ```
+> - **Windows**: [`LastPass.Vault.Setup.exe` / `LastPass.Vault.msi`](https://github.com/philippebaque/LastPass-Vault/releases/latest)
+> - **Linux**: [`LastPass.Vault_amd64.AppImage` / `LastPass.Vault_amd64.deb`](https://github.com/philippebaque/LastPass-Vault/releases/latest)
 
 [English](#features) · [Français](#version-française) · [Deutsch](#deutsche-version) · [Español](#versión-en-español) · [Italiano](#versione-italiana)
 

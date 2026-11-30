@@ -2,6 +2,14 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 export type AppLang = "fr" | "en" | "de" | "es" | "it";
+export type HostOs = "macos" | "windows" | "linux";
+
+export const HOST_OS: HostOs = (() => {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  if (ua.includes("Windows")) return "windows";
+  if (ua.includes("Mac")) return "macos";
+  return "linux";
+})();
 
 export const LANGUAGE_OPTIONS: { code: AppLang; label: string; short: string; locale: string }[] = [
   { code: "fr", label: "Français (FR)", short: "FR", locale: "fr-FR" },
@@ -1052,6 +1060,107 @@ const it: Translations = {
 
 const DICTIONARIES: Record<AppLang, Translations> = { fr, en, de, es, it };
 
+function adaptTranslationsForOs(base: Translations, lang: AppLang, os: HostOs): Translations {
+  if (os === "macos") return base;
+
+  const isWin = os === "windows";
+  const osName = isWin ? "Windows" : "Linux";
+  const unlockName: Record<AppLang, string> = isWin
+    ? { fr: "Windows Hello", en: "Windows Hello", de: "Windows Hello", es: "Windows Hello", it: "Windows Hello" }
+    : {
+        fr: "le trousseau système",
+        en: "System Keyring",
+        de: "System-Schlüsselbund",
+        es: "el llavero del sistema",
+        it: "il portachiavi di sistema",
+      };
+  const keyringName: Record<AppLang, string> = isWin
+    ? {
+        fr: "le Gestionnaire d'identification Windows",
+        en: "Windows Credential Manager",
+        de: "der Windows-Anmeldeinformationsverwaltung",
+        es: "el Administrador de credenciales de Windows",
+        it: "Gestione credenziali di Windows",
+      }
+    : {
+        fr: "le trousseau système (Secret Service)",
+        en: "your system keyring (Secret Service)",
+        de: "dem System-Schlüsselbund (Secret Service)",
+        es: "el llavero del sistema (Secret Service)",
+        it: "il portachiavi di sistema (Secret Service)",
+      };
+
+  const patches: Record<AppLang, Partial<Translations>> = {
+    fr: {
+      loginSubtitle: `Ouvrez votre coffre-fort personnel sur ${osName}`,
+      providerLpassNotDetected: `lpass CLI non détecté sur cet appareil ${osName}`,
+      touchIdUnlock: (email) =>
+        email
+          ? `Déverrouiller avec ${unlockName.fr} (${email})`
+          : `Déverrouiller avec ${unlockName.fr}`,
+      touchIdForget: `Oublier cet appareil / Changer de compte`,
+      lockTooltip: `Verrouiller (déverrouillage rapide conservé)`,
+      fullLogoutTooltip: `Déconnexion complète (efface le cache local et le trousseau)`,
+      searchPlaceholder: "Rechercher (Ctrl+F)...",
+      historySubtitle: `Conservé de façon chiffrée dans ${keyringName.fr} pour ce compte.`,
+    },
+    en: {
+      loginSubtitle: `Unlock your personal vault on ${osName}`,
+      providerLpassNotDetected: `lpass CLI not detected on this ${osName} device`,
+      touchIdUnlock: (email) =>
+        email
+          ? `Unlock with ${unlockName.en} (${email})`
+          : `Unlock with ${unlockName.en}`,
+      touchIdForget: `Forget this device / Switch account`,
+      lockTooltip: `Lock (keep quick unlock)`,
+      fullLogoutTooltip: `Full sign out (clears local cache and saved key)`,
+      searchPlaceholder: "Search (Ctrl+F)...",
+      historySubtitle: `Stored encrypted in ${keyringName.en} for this account.`,
+    },
+    de: {
+      loginSubtitle: `Öffnen Sie Ihren persönlichen Tresor unter ${osName}`,
+      providerLpassNotDetected: `lpass CLI unter ${osName} nicht gefunden`,
+      touchIdUnlock: (email) =>
+        email
+          ? `Mit ${unlockName.de} entsperren (${email})`
+          : `Mit ${unlockName.de} entsperren`,
+      touchIdForget: `Dieses Gerät vergessen / Konto wechseln`,
+      lockTooltip: `Sperren (Schnellentsperrung behalten)`,
+      fullLogoutTooltip: `Vollständig abmelden (löscht lokalen Cache & Schlüssel)`,
+      searchPlaceholder: "Suchen (Ctrl+F)...",
+      historySubtitle: `Für dieses Konto verschlüsselt in ${keyringName.de} gespeichert.`,
+    },
+    es: {
+      loginSubtitle: `Abre tu bóveda personal en ${osName}`,
+      providerLpassNotDetected: `lpass CLI no detectado en este equipo ${osName}`,
+      touchIdUnlock: (email) =>
+        email
+          ? `Desbloquear con ${unlockName.es} (${email})`
+          : `Desbloquear con ${unlockName.es}`,
+      touchIdForget: `Olvidar este equipo / Cambiar de cuenta`,
+      lockTooltip: `Bloquear (mantener desbloqueo rápido)`,
+      fullLogoutTooltip: `Cerrar sesión por completo (borra caché local y clave)`,
+      searchPlaceholder: "Buscar (Ctrl+F)...",
+      historySubtitle: `Guardado de forma cifrada en ${keyringName.es} para esta cuenta.`,
+    },
+    it: {
+      loginSubtitle: `Apri la tua cassaforte personale su ${osName}`,
+      providerLpassNotDetected: `lpass CLI non rilevato su questo dispositivo ${osName}`,
+      touchIdUnlock: (email) =>
+        email
+          ? `Sblocca con ${unlockName.it} (${email})`
+          : `Sblocca con ${unlockName.it}`,
+      touchIdForget: `Dimentica questo dispositivo / Cambia account`,
+      lockTooltip: `Blocca (mantieni sblocco rapido)`,
+      fullLogoutTooltip: `Disconnessione completa (cancella cache locale e chiave)`,
+      searchPlaceholder: "Cerca (Ctrl+F)...",
+      historySubtitle: `Salvata in modo crittografato in ${keyringName.it} per questo account.`,
+    },
+  };
+
+  return { ...base, ...patches[lang] };
+}
+
 interface I18nContextValue {
   lang: AppLang;
   setLang: (lang: AppLang) => void;
@@ -1071,6 +1180,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       // ignore storage failure
     }
     document.documentElement.lang = lang;
+    document.documentElement.dataset.os = HOST_OS;
   }, [lang]);
 
   const value = useMemo<I18nContextValue>(() => {
@@ -1079,7 +1189,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       lang,
       setLang,
       locale: opt.locale,
-      t: DICTIONARIES[lang],
+      t: adaptTranslationsForOs(DICTIONARIES[lang], lang, HOST_OS),
     };
   }, [lang]);
 

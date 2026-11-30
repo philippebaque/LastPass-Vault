@@ -19,7 +19,7 @@ use cache::{
 use crypto::{derive_login_hash, derive_master_key, normalize_email, MasterKey};
 use http::{HttpLoginParams, HttpLoginResult, HttpSessionInfo, LastPassHttpClient, OutOfBandMode};
 use keychain::{
-    delete_unlock_bundle, has_unlock_bundle, load_unlock_bundle, prompt_touch_id,
+    delete_unlock_bundle, has_unlock_bundle, load_unlock_bundle, prompt_quick_unlock,
     store_unlock_bundle, QuickUnlockBundle,
 };
 use rand::RngCore;
@@ -117,7 +117,7 @@ impl NativeLastPassProvider {
         let norm_email = normalize_email(&username);
 
         if trust_device && !info.token.is_empty() {
-            let label = mac_hostname_label();
+            let label = device_hostname_label();
             let _ = self
                 .http
                 .trust_device(&info.token, device_uuid, &label)
@@ -308,7 +308,7 @@ impl NativeLastPassProvider {
             return Err(VaultError::NotLoggedIn);
         }
 
-        prompt_touch_id("Déverrouiller votre coffre LastPass").await?;
+        prompt_quick_unlock("Déverrouiller votre coffre LastPass").await?;
 
         let bundle = load_unlock_bundle(&account)?;
         let (meta, raw_blob) = load_encrypted_cache(&dir, &bundle.cache_key, &account)?;
@@ -457,7 +457,7 @@ impl VaultProvider for NativeLastPassProvider {
 
         if !has_http {
             return Err(VaultError::CommandFailed(
-                "Coffre ouvert depuis le cache local (Touch ID). Reconnectez-vous avec votre mot de passe maître pour synchroniser en ligne.".into(),
+                "Coffre ouvert depuis le cache local. Reconnectez-vous avec votre mot de passe maître pour synchroniser en ligne.".into(),
             ));
         }
 
@@ -604,15 +604,45 @@ fn require_online_token(session: &UnlockedSession) -> Result<&str, VaultError> {
         })
 }
 
-fn mac_hostname_label() -> String {
-    std::process::Command::new("scutil")
-        .args(["--get", "ComputerName"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "Mac".to_string())
+fn device_hostname_label() -> String {
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(name) = std::process::Command::new("scutil")
+            .args(["--get", "ComputerName"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .filter(|s| !s.is_empty())
+        {
+            return name;
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(name) = std::env::var("COMPUTERNAME") {
+            let trimmed = name.trim();
+            if !trimmed.is_empty() {
+                return trimmed.to_string();
+            }
+        }
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if let Ok(name) = std::fs::read_to_string("/etc/hostname") {
+            let trimmed = name.trim();
+            if !trimmed.is_empty() {
+                return trimmed.to_string();
+            }
+        }
+        if let Ok(name) = std::env::var("HOSTNAME") {
+            let trimmed = name.trim();
+            if !trimmed.is_empty() {
+                return trimmed.to_string();
+            }
+        }
+    }
+    "Desktop".to_string()
 }
 
 #[cfg(test)]

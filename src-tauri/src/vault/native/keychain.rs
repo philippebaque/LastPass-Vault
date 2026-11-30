@@ -38,8 +38,23 @@ pub fn store_unlock_bundle(email: &str, bundle: &QuickUnlockBundle) -> Result<()
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn store_unlock_bundle(_email: &str, _bundle: &QuickUnlockBundle) -> Result<(), VaultError> {
-    Ok(())
+pub fn store_unlock_bundle(email: &str, bundle: &QuickUnlockBundle) -> Result<(), VaultError> {
+    let account = normalize_email(email);
+    let entry = keyring::Entry::new(KEYCHAIN_SERVICE, &account).map_err(|e| {
+        VaultError::Io(format!(
+            "Accès au gestionnaire d'identifiants système impossible : {e}"
+        ))
+    })?;
+    let mut secret = Vec::with_capacity(64);
+    secret.extend_from_slice(&bundle.master_key);
+    secret.extend_from_slice(&bundle.cache_key);
+    let res = entry.set_secret(&secret);
+    secret.zeroize();
+    res.map_err(|e| {
+        VaultError::Io(format!(
+            "Enregistrement des clés de déverrouillage rapide échoué : {e}"
+        ))
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -49,8 +64,16 @@ pub fn has_unlock_bundle(email: &str) -> bool {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn has_unlock_bundle(_email: &str) -> bool {
-    false
+pub fn has_unlock_bundle(email: &str) -> bool {
+    let account = normalize_email(email);
+    keyring::Entry::new(KEYCHAIN_SERVICE, &account)
+        .and_then(|e| e.get_secret())
+        .map(|mut raw| {
+            let ok = raw.len() == 64;
+            raw.zeroize();
+            ok
+        })
+        .unwrap_or(false)
 }
 
 #[cfg(target_os = "macos")]
@@ -81,10 +104,34 @@ pub fn load_unlock_bundle(email: &str) -> Result<QuickUnlockBundle, VaultError> 
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn load_unlock_bundle(_email: &str) -> Result<QuickUnlockBundle, VaultError> {
-    Err(VaultError::CommandFailed(
-        "Trousseau macOS indisponible sur cette plateforme.".into(),
-    ))
+pub fn load_unlock_bundle(email: &str) -> Result<QuickUnlockBundle, VaultError> {
+    let account = normalize_email(email);
+    let entry = keyring::Entry::new(KEYCHAIN_SERVICE, &account).map_err(|e| {
+        VaultError::Io(format!(
+            "Accès au gestionnaire d'identifiants système impossible : {e}"
+        ))
+    })?;
+    let mut raw = entry.get_secret().map_err(|_| {
+        VaultError::NotFound("Aucune clé de déverrouillage rapide dans le trousseau.".into())
+    })?;
+
+    if raw.len() != 64 {
+        raw.zeroize();
+        return Err(VaultError::ParseError(
+            "Entrée de déverrouillage rapide invalide.".into(),
+        ));
+    }
+
+    let mut master_key = [0u8; 32];
+    let mut cache_key = [0u8; 32];
+    master_key.copy_from_slice(&raw[..32]);
+    cache_key.copy_from_slice(&raw[32..64]);
+    raw.zeroize();
+
+    Ok(QuickUnlockBundle {
+        master_key,
+        cache_key,
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -100,17 +147,28 @@ pub fn delete_unlock_bundle(email: &str) -> Result<(), VaultError> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn delete_unlock_bundle(_email: &str) -> Result<(), VaultError> {
-    Ok(())
+pub fn delete_unlock_bundle(email: &str) -> Result<(), VaultError> {
+    let account = normalize_email(email);
+    let entry = keyring::Entry::new(KEYCHAIN_SERVICE, &account).map_err(|e| {
+        VaultError::Io(format!(
+            "Accès au gestionnaire d'identifiants système impossible : {e}"
+        ))
+    })?;
+    match entry.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(VaultError::Io(format!(
+            "Suppression des clés de déverrouillage échouée : {e}"
+        ))),
+    }
 }
 
 #[cfg(target_os = "macos")]
 #[link(name = "LocalAuthentication", kind = "framework")]
 extern "C" {}
 
-/// Vérifie si Touch ID ou l'authentification macOS est disponible, et sollicite l'utilisateur.
+/// Vérifie Touch ID / authentification OS selon la plateforme avant d'ouvrir le cache local.
 #[cfg(target_os = "macos")]
-pub async fn prompt_touch_id(reason: &str) -> Result<(), VaultError> {
+pub async fn prompt_quick_unlock(reason: &str) -> Result<(), VaultError> {
     let reason_owned = reason.to_string();
     tokio::task::spawn_blocking(move || prompt_touch_id_blocking(&reason_owned))
         .await
@@ -181,9 +239,47 @@ fn prompt_touch_id_blocking(reason: &str) -> Result<(), VaultError> {
     res.map_err(VaultError::TwoFactorRequired)
 }
 
-#[cfg(not(target_os = "macos"))]
-pub async fn prompt_touch_id(_reason: &str) -> Result<(), VaultError> {
-    Err(VaultError::CommandFailed(
-        "Touch ID disponible uniquement sur macOS.".into(),
-    ))
+#[cfg(target_os = "windows")]
+pub async fn prompt_quick_unlock(reason: &str) -> Result<(), VaultError> {
+    let reason_owned = reason.to_string();
+    tokio::task::spawn_blocking(move || prompt_windows_hello_blocking(&reason_owned))
+        .await
+        .map_err(|_| VaultError::CommandFailed("Tâche Windows Hello interrompue.".into()))?
+}
+
+#[cfg(target_os = "windows")]
+fn prompt_windows_hello_blocking(reason: &str) -> Result<(), VaultError> {
+    use windows::core::HSTRING;
+    use windows::Security::Credentials::UI::{
+        UserConsentVerificationResult, UserConsentVerifier, UserConsentVerifierAvailability,
+    };
+
+    let availability = UserConsentVerifier::CheckAvailabilityAsync()
+        .and_then(|op| op.get())
+        .map_err(|e| VaultError::CommandFailed(format!("Windows Hello indisponible : {e}")))?;
+
+    if availability != UserConsentVerifierAvailability::Available {
+        return Err(VaultError::CommandFailed(
+            "Windows Hello n'est pas configuré sur cet ordinateur. Activez un code PIN Windows Hello ou connectez-vous avec votre mot de passe maître.".into(),
+        ));
+    }
+
+    let message = HSTRING::from(reason);
+    let result = UserConsentVerifier::RequestVerificationAsync(&message)
+        .and_then(|op| op.get())
+        .map_err(|e| VaultError::TwoFactorRequired(format!("Windows Hello échoué : {e}")))?;
+
+    if result == UserConsentVerificationResult::Verified {
+        Ok(())
+    } else {
+        Err(VaultError::TwoFactorRequired(
+            "Vérification Windows Hello annulée ou refusée.".into(),
+        ))
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+pub async fn prompt_quick_unlock(_reason: &str) -> Result<(), VaultError> {
+    // Sur Linux, les clés sont protégées par le trousseau de session (Secret Service / GNOME Keyring / KWallet).
+    Ok(())
 }
