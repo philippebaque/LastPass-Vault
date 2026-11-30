@@ -15,6 +15,7 @@ use crate::vault::VaultError;
 
 const CACHE_MAGIC: &[u8; 5] = b"LPNC1";
 const CACHE_VERSION: u8 = 1;
+#[cfg(target_os = "macos")]
 const APP_SUPPORT_SUBDIR: &str = "com.philoxera.lastpass-mac";
 
 #[derive(Serialize, Deserialize)]
@@ -257,8 +258,11 @@ mod tests {
             .expect("save cache");
 
         let path = cache_file_path(&dir, "alice@example.com");
-        let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode, 0o600);
+        #[cfg(unix)]
+        {
+            let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
 
         let (meta, loaded_blob) =
             load_encrypted_cache(&dir, &cache_key, "alice@example.com").expect("load cache");
