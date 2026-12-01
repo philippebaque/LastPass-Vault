@@ -122,3 +122,11 @@ export type CategoryFilter =
   | { kind: "generator" };
 
 export type SortMode = "name" | "recent" | "modified";
+
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  releaseName: string;
+  releaseUrl: string;
+  hasUpdate: boolean;
+}
