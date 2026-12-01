@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import {
+  ArrowUpCircle,
+  CheckCircle2,
   Cpu,
   Eye,
   EyeOff,
@@ -17,18 +20,27 @@ import type {
   ProviderInfo,
   ProviderKind,
   QuickUnlockStatus,
+  UpdateInfo,
 } from "../types";
 import { api, formatApiError } from "../api";
 import { LanguageSelector, useI18n } from "../i18n";
 import { AboutModal } from "./AboutModal";
 import { HelpModal } from "./HelpModal";
+import { UpdateModal } from "./UpdateModal";
 
 interface LoginViewProps {
   initialStatus: AuthStatus | null;
+  updateInfo: UpdateInfo | null;
+  updateChecked: boolean;
   onSuccess: (auth: AuthStatus) => void;
 }
 
-export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
+export function LoginView({
+  initialStatus,
+  updateInfo,
+  updateChecked,
+  onSuccess,
+}: LoginViewProps) {
   const { t } = useI18n();
   const [status, setStatus] = useState<AuthStatus | null>(initialStatus);
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
@@ -45,11 +57,21 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [appVersion, setAppVersion] = useState(__APP_VERSION__);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pushCancelledRef = useRef(false);
 
   const activeKind = status?.providerKind ?? "nativeRust";
+
+  useEffect(() => {
+    void getVersion()
+      .then((v) => {
+        if (v) setAppVersion(v);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     void api
@@ -383,10 +405,40 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
             {activeVersionDisplay ? ` · ${activeVersionDisplay}` : ""}
           </span>
         </div>
+
+        <div className="login-version-row">
+          <span>v{appVersion}</span>
+          {updateChecked && (
+            <>
+              <span aria-hidden="true">·</span>
+              {updateInfo?.hasUpdate ? (
+                <button
+                  type="button"
+                  className="login-update-btn"
+                  onClick={() => setUpdateModalOpen(true)}
+                >
+                  <ArrowUpCircle size={13} />
+                  <span>{t.updateAvailableBadge}</span>
+                </button>
+              ) : (
+                <span className="login-uptodate">
+                  <CheckCircle2 size={13} />
+                  <span>{t.upToDateLabel}</span>
+                </span>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {updateModalOpen && updateInfo?.hasUpdate && (
+        <UpdateModal
+          info={updateInfo}
+          onClose={() => setUpdateModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

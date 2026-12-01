@@ -11,6 +11,7 @@ import type {
   ProviderKind,
   QuickUnlockStatus,
   SyncMode,
+  UpdateInfo,
   UpdateItemRequest,
   VaultItemDetail,
   VaultItemSummary,
@@ -59,4 +60,6 @@ export const api = {
   hideQuickSearch: () => invoke<void>("hide_quick_search"),
   openItemInMain: (id?: string) =>
     invoke<void>("open_item_in_main", { id: id ?? null }),
+  checkForUpdate: () => invoke<UpdateInfo | null>("check_for_update"),
+  quitApp: () => invoke<void>("quit_app"),
 };

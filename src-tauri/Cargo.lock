@@ -2503,7 +2503,7 @@ dependencies = [
 
 [[package]]
 name = "lastpass-mac"
-version = "2.2.2"
+version = "2.2.3"
 dependencies = [
  "aes",
  "aes-gcm",

@@ -223,6 +223,19 @@ export interface Translations {
 
   // Help
   helpTitle: string;
+
+  // Update notification
+  updateAvailableTitle: (version: string) => string;
+  updateCurrentVersion: (version: string) => string;
+  updateDownloadBtn: string;
+  updateCopyBrewBtn: string;
+  updateBrewCopied: string;
+  updateIgnoreBtn: string;
+  upToDateLabel: string;
+  updateAvailableBadge: string;
+  updateModalGithubLabel: string;
+  updateModalOpenAndQuitHint: string;
+  okBtn: string;
 }
 
 const fr: Translations = {
@@ -406,6 +419,18 @@ const fr: Translations = {
   quickSearchEmpty: "Aucun élément correspondant",
   quickSearchHint: "↑↓ naviguer · ↵ copier le mot de passe · Échap fermer",
   helpTitle: "Aide & documentation",
+  updateAvailableTitle: (v) => `Nouvelle version v${v} disponible`,
+  updateCurrentVersion: (v) => `Version installée : v${v}`,
+  updateDownloadBtn: "Télécharger",
+  updateCopyBrewBtn: "Copier brew",
+  updateBrewCopied: "Commande brew copiée",
+  updateIgnoreBtn: "Ignorer",
+  upToDateLabel: "À jour",
+  updateAvailableBadge: "Mise à jour disponible",
+  updateModalGithubLabel: "Lien GitHub de la dernière release :",
+  updateModalOpenAndQuitHint:
+    "En cliquant sur OK, votre navigateur s'ouvrira sur cette page et LastPass Vault se fermera.",
+  okBtn: "OK",
 };
 
 const en: Translations = {
@@ -588,6 +613,18 @@ const en: Translations = {
   quickSearchEmpty: "No matching items",
   quickSearchHint: "↑↓ navigate · ↵ copy password · Esc close",
   helpTitle: "Help & documentation",
+  updateAvailableTitle: (v) => `New version v${v} available`,
+  updateCurrentVersion: (v) => `Installed version: v${v}`,
+  updateDownloadBtn: "Download",
+  updateCopyBrewBtn: "Copy brew",
+  updateBrewCopied: "Brew command copied",
+  updateIgnoreBtn: "Dismiss",
+  upToDateLabel: "Up to date",
+  updateAvailableBadge: "Update available",
+  updateModalGithubLabel: "Latest GitHub release link:",
+  updateModalOpenAndQuitHint:
+    "Clicking OK opens this link in your browser and closes LastPass Vault.",
+  okBtn: "OK",
 };
 
 const de: Translations = {
@@ -771,6 +808,18 @@ const de: Translations = {
   quickSearchEmpty: "Keine passenden Einträge",
   quickSearchHint: "↑↓ navigieren · ↵ Passwort kopieren · Esc schließen",
   helpTitle: "Hilfe & Dokumentation",
+  updateAvailableTitle: (v) => `Neue Version v${v} verfügbar`,
+  updateCurrentVersion: (v) => `Installierte Version: v${v}`,
+  updateDownloadBtn: "Herunterladen",
+  updateCopyBrewBtn: "Brew kopieren",
+  updateBrewCopied: "Brew-Befehl kopiert",
+  updateIgnoreBtn: "Ignorieren",
+  upToDateLabel: "Aktuell",
+  updateAvailableBadge: "Update verfügbar",
+  updateModalGithubLabel: "Link zum neuesten GitHub-Release:",
+  updateModalOpenAndQuitHint:
+    "Mit Klick auf OK wird dieser Link im Browser geöffnet und LastPass Vault beendet.",
+  okBtn: "OK",
 };
 
 const es: Translations = {
@@ -954,6 +1003,18 @@ const es: Translations = {
   quickSearchEmpty: "No hay elementos coincidentes",
   quickSearchHint: "↑↓ navegar · ↵ copiar contraseña · Esc cerrar",
   helpTitle: "Ayuda y documentación",
+  updateAvailableTitle: (v) => `Nueva versión v${v} disponible`,
+  updateCurrentVersion: (v) => `Versión instalada: v${v}`,
+  updateDownloadBtn: "Descargar",
+  updateCopyBrewBtn: "Copiar brew",
+  updateBrewCopied: "Comando brew copiado",
+  updateIgnoreBtn: "Ignorar",
+  upToDateLabel: "Actualizada",
+  updateAvailableBadge: "Actualización disponible",
+  updateModalGithubLabel: "Enlace GitHub de la última versión:",
+  updateModalOpenAndQuitHint:
+    "Al pulsar OK se abrirá este enlace en tu navegador y se cerrará LastPass Vault.",
+  okBtn: "OK",
 };
 
 const it: Translations = {
@@ -1137,6 +1198,18 @@ const it: Translations = {
   quickSearchEmpty: "Nessun elemento corrispondente",
   quickSearchHint: "↑↓ naviga · ↵ copia password · Esc chiudi",
   helpTitle: "Aiuto e documentazione",
+  updateAvailableTitle: (v) => `Nuova versione v${v} disponibile`,
+  updateCurrentVersion: (v) => `Versione installata: v${v}`,
+  updateDownloadBtn: "Scarica",
+  updateCopyBrewBtn: "Copia brew",
+  updateBrewCopied: "Comando brew copiato",
+  updateIgnoreBtn: "Ignora",
+  upToDateLabel: "Aggiornata",
+  updateAvailableBadge: "Aggiornamento disponibile",
+  updateModalGithubLabel: "Link GitHub dell'ultima release:",
+  updateModalOpenAndQuitHint:
+    "Cliccando su OK si aprirà questo link nel browser e LastPass Vault verrà chiuso.",
+  okBtn: "OK",
 };
 
 const DICTIONARIES: Record<AppLang, Translations> = { fr, en, de, es, it };

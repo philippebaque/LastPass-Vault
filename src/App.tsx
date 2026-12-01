@@ -32,6 +32,7 @@ import type {
   GeneratedPassword,
   PasswordHistoryEntry,
   SortMode,
+  UpdateInfo,
   VaultItemDetail,
   VaultItemSummary,
 } from "./types";
@@ -42,6 +43,7 @@ import { GeneratorView } from "./components/GeneratorView";
 import { SiteAvatar } from "./components/SiteAvatar";
 import { AboutModal } from "./components/AboutModal";
 import { HelpModal } from "./components/HelpModal";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { LanguageSelector, useI18n } from "./i18n";
 
 const CLIPBOARD_CLEAR_SECS = 180;
@@ -74,6 +76,15 @@ export default function App() {
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateChecked, setUpdateChecked] = useState(false);
+  const [ignoredUpdateVersion, setIgnoredUpdateVersion] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem("lastpass_ignored_update");
+    } catch {
+      return null;
+    }
+  });
   const [openMenuItemId, setOpenMenuItemId] = useState<string | null>(null);
   const [passwordHistory, setPasswordHistory] = useState<PasswordHistoryEntry[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -97,6 +108,27 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    void api
+      .checkForUpdate()
+      .then((info) => {
+        if (info?.hasUpdate) {
+          setUpdateInfo(info);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setUpdateChecked(true));
+  }, []);
+
+  function handleDismissUpdate(version: string) {
+    setIgnoredUpdateVersion(version);
+    try {
+      localStorage.setItem("lastpass_ignored_update", version);
+    } catch {
+      // ignore storage failure
+    }
+  }
 
   useEffect(() => {
     const unlistenPromise = listen("clipboard-cleared", () => {
@@ -461,6 +493,13 @@ export default function App() {
     [items, selectedId],
   );
 
+  const visibleUpdateInfo =
+    updateInfo &&
+    updateInfo.hasUpdate &&
+    ignoredUpdateVersion !== updateInfo.latestVersion
+      ? updateInfo
+      : null;
+
   if (booting) {
     return (
       <div className="boot-screen">
@@ -476,6 +515,8 @@ export default function App() {
     return (
       <LoginView
         initialStatus={auth}
+        updateInfo={updateInfo}
+        updateChecked={updateChecked}
         onSuccess={async (nextAuth) => {
           setAuth(nextAuth);
           await Promise.all([loadItems("auto"), loadHistory()]);
@@ -939,6 +980,13 @@ export default function App() {
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
 
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+
+      {visibleUpdateInfo && (
+        <UpdateBanner
+          info={visibleUpdateInfo}
+          onDismiss={handleDismissUpdate}
+        />
+      )}
 
       {toast && <div className="toast-pill">{toast}</div>}
     </div>

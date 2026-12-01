@@ -2,6 +2,7 @@ mod clipboard;
 mod history;
 mod password_gen;
 mod tray;
+mod updater;
 pub mod vault;
 
 use clipboard::{ClipboardManager, CLIPBOARD_DEFAULT_CLEAR_SECS};
@@ -9,6 +10,7 @@ use history::{HistoryStore, PasswordHistoryEntry};
 use password_gen::{generate_password, GeneratedPassword, PasswordGenOptions};
 use std::sync::{Arc, RwLock};
 use tauri::{AppHandle, Emitter, State};
+use updater::UpdateInfo;
 #[cfg(unix)]
 use vault::lpass::{maybe_run_askpass_helper, LpassCliProvider};
 use vault::native::NativeLastPassProvider;
@@ -272,6 +274,16 @@ fn open_item_in_main(app: AppHandle, id: Option<String>) {
 }
 
 #[tauri::command]
+async fn check_for_update() -> Result<Option<UpdateInfo>, String> {
+    updater::fetch_latest_update().await
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
+#[tauri::command]
 fn clear_clipboard_now(state: State<'_, AppState>) -> Result<(), String> {
     state.clipboard.clear_now()
 }
@@ -351,6 +363,8 @@ pub fn run() {
             clear_generator_history,
             hide_quick_search,
             open_item_in_main,
+            check_for_update,
+            quit_app,
         ])
         .setup(|app| {
             tray::setup_tray(app.handle())?;
