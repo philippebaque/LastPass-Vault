@@ -8,7 +8,7 @@ A fast, standalone **cross-platform native LastPass client** built with **Rust &
 > **Download**:
 > - **macOS (Apple Silicon & Intel)**: [`LastPass Vault.dmg`](https://github.com/philippebaque/LastPass-Vault/releases/latest) or via **Homebrew**:
 >   ```bash
->   brew install --cask --no-quarantine philippebaque/tap/lastpass-vault
+>   brew install --cask philippebaque/tap/lastpass-vault
 >   ```
 > - **Windows**: [`LastPass.Vault.Setup.exe` / `LastPass.Vault.msi`](https://github.com/philippebaque/LastPass-Vault/releases/latest)
 > - **Linux**: [`LastPass.Vault_amd64.AppImage` / `LastPass.Vault_amd64.deb`](https://github.com/philippebaque/LastPass-Vault/releases/latest)
