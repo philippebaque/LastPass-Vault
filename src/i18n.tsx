@@ -220,6 +220,9 @@ export interface Translations {
   quickSearchOpenItem: string;
   quickSearchEmpty: string;
   quickSearchHint: string;
+
+  // Help
+  helpTitle: string;
 }
 
 const fr: Translations = {
@@ -402,6 +405,7 @@ const fr: Translations = {
   quickSearchOpenItem: "Ouvrir dans le coffre",
   quickSearchEmpty: "Aucun élément correspondant",
   quickSearchHint: "↑↓ naviguer · ↵ copier le mot de passe · Échap fermer",
+  helpTitle: "Aide & documentation",
 };
 
 const en: Translations = {
@@ -583,6 +587,7 @@ const en: Translations = {
   quickSearchOpenItem: "Open in vault",
   quickSearchEmpty: "No matching items",
   quickSearchHint: "↑↓ navigate · ↵ copy password · Esc close",
+  helpTitle: "Help & documentation",
 };
 
 const de: Translations = {
@@ -765,6 +770,7 @@ const de: Translations = {
   quickSearchOpenItem: "Im Tresor öffnen",
   quickSearchEmpty: "Keine passenden Einträge",
   quickSearchHint: "↑↓ navigieren · ↵ Passwort kopieren · Esc schließen",
+  helpTitle: "Hilfe & Dokumentation",
 };
 
 const es: Translations = {
@@ -947,6 +953,7 @@ const es: Translations = {
   quickSearchOpenItem: "Abrir en la bóveda",
   quickSearchEmpty: "No hay elementos coincidentes",
   quickSearchHint: "↑↓ navegar · ↵ copiar contraseña · Esc cerrar",
+  helpTitle: "Ayuda y documentación",
 };
 
 const it: Translations = {
@@ -1129,6 +1136,7 @@ const it: Translations = {
   quickSearchOpenItem: "Apri nella cassaforte",
   quickSearchEmpty: "Nessun elemento corrispondente",
   quickSearchHint: "↑↓ naviga · ↵ copia password · Esc chiudi",
+  helpTitle: "Aiuto e documentazione",
 };
 
 const DICTIONARIES: Record<AppLang, Translations> = { fr, en, de, es, it };

@@ -8,6 +8,7 @@ import {
   FileText,
   Folder,
   Globe,
+  HelpCircle,
   KeyRound,
   Layers,
   Lock,
@@ -40,6 +41,7 @@ import { ItemModal } from "./components/ItemModal";
 import { GeneratorView } from "./components/GeneratorView";
 import { SiteAvatar } from "./components/SiteAvatar";
 import { AboutModal } from "./components/AboutModal";
+import { HelpModal } from "./components/HelpModal";
 import { LanguageSelector, useI18n } from "./i18n";
 
 const CLIPBOARD_CLEAR_SECS = 180;
@@ -71,6 +73,7 @@ export default function App() {
 
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [openMenuItemId, setOpenMenuItemId] = useState<string | null>(null);
   const [passwordHistory, setPasswordHistory] = useState<PasswordHistoryEntry[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -607,6 +610,15 @@ export default function App() {
             <LanguageSelector compact />
             <button
               type="button"
+              className="icon-btn"
+              onClick={() => setHelpOpen(true)}
+              title={t.helpTitle}
+              aria-label={t.helpTitle}
+            >
+              <HelpCircle size={16} />
+            </button>
+            <button
+              type="button"
               className={`icon-btn ${showFavicons ? "icon-active" : ""}`}
               onClick={() => setShowFavicons((v) => !v)}
               title={showFavicons ? t.faviconsOnTitle : t.faviconsOffTitle}
@@ -925,6 +937,8 @@ export default function App() {
       )}
 
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
+
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
 
       {toast && <div className="toast-pill">{toast}</div>}
     </div>

@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   Fingerprint,
+  HelpCircle,
   KeyRound,
   Loader2,
   Lock,
@@ -20,6 +21,7 @@ import type {
 import { api, formatApiError } from "../api";
 import { LanguageSelector, useI18n } from "../i18n";
 import { AboutModal } from "./AboutModal";
+import { HelpModal } from "./HelpModal";
 
 interface LoginViewProps {
   initialStatus: AuthStatus | null;
@@ -42,6 +44,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
   const [trustDevice, setTrustDevice] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pushCancelledRef = useRef(false);
@@ -205,6 +208,15 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
       <div className="login-drag" data-tauri-drag-region />
       <div className="login-card">
         <div className="login-lang-row">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setHelpOpen(true)}
+            title={t.helpTitle}
+            aria-label={t.helpTitle}
+          >
+            <HelpCircle size={17} />
+          </button>
           <LanguageSelector />
         </div>
 
@@ -374,6 +386,7 @@ export function LoginView({ initialStatus, onSuccess }: LoginViewProps) {
       </div>
 
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }
