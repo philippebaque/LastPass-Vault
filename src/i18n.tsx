@@ -207,6 +207,19 @@ export interface Translations {
   aboutDisclaimerP1: string;
   aboutDisclaimerP2: string;
   closeBtn: string;
+
+  // Tray & Quick Search
+  trayPasswordGenerated: string;
+  trayFavoriteCopied: (name: string) => string;
+  quickSearchPlaceholder: string;
+  quickSearchLocked: string;
+  quickSearchTouchId: (email: string | null) => string;
+  quickSearchOpenVault: string;
+  quickSearchCopyPassword: string;
+  quickSearchCopyUser: string;
+  quickSearchOpenItem: string;
+  quickSearchEmpty: string;
+  quickSearchHint: string;
 }
 
 const fr: Translations = {
@@ -377,6 +390,18 @@ const fr: Translations = {
   aboutDisclaimerP2:
     "L'utilisation se fait sous l'entière et exclusive responsabilité de l'usager. Le développeur décline toute responsabilité en cas de dysfonctionnement, mauvais usage, perte, altération ou divulgation de données, ou de tout préjudice direct ou indirect lié à cette application.",
   closeBtn: "Fermer",
+  trayPasswordGenerated: "Mot de passe généré et copié dans le presse-papier",
+  trayFavoriteCopied: (name) => `Mot de passe de « ${name} » copié`,
+  quickSearchPlaceholder: "Rechercher un mot de passe par nom, identifiant ou URL…",
+  quickSearchLocked: "Le coffre-fort est verrouillé",
+  quickSearchTouchId: (email) =>
+    email ? `Déverrouiller avec Touch ID (${email})` : "Déverrouiller avec Touch ID",
+  quickSearchOpenVault: "Ouvrir le coffre-fort",
+  quickSearchCopyPassword: "Copier le mot de passe",
+  quickSearchCopyUser: "Copier l'identifiant",
+  quickSearchOpenItem: "Ouvrir dans le coffre",
+  quickSearchEmpty: "Aucun élément correspondant",
+  quickSearchHint: "↑↓ naviguer · ↵ copier le mot de passe · Échap fermer",
 };
 
 const en: Translations = {
@@ -546,6 +571,18 @@ const en: Translations = {
   aboutDisclaimerP2:
     "Use is at the user's sole and exclusive risk. The developer disclaims all liability for any malfunction, misuse, data loss, alteration or disclosure, or any direct or indirect damages related to this application.",
   closeBtn: "Close",
+  trayPasswordGenerated: "Password generated and copied to clipboard",
+  trayFavoriteCopied: (name) => `Copied password for "${name}"`,
+  quickSearchPlaceholder: "Search a password by name, username, or URL…",
+  quickSearchLocked: "The vault is locked",
+  quickSearchTouchId: (email) =>
+    email ? `Unlock with Touch ID (${email})` : "Unlock with Touch ID",
+  quickSearchOpenVault: "Open vault",
+  quickSearchCopyPassword: "Copy password",
+  quickSearchCopyUser: "Copy username",
+  quickSearchOpenItem: "Open in vault",
+  quickSearchEmpty: "No matching items",
+  quickSearchHint: "↑↓ navigate · ↵ copy password · Esc close",
 };
 
 const de: Translations = {
@@ -716,6 +753,18 @@ const de: Translations = {
   aboutDisclaimerP2:
     "Die Nutzung erfolgt auf alleinige Verantwortung des Nutzers. Der Entwickler übernimmt keine Haftung für Fehlfunktionen, Fehlbedienung, Datenverlust, Veränderung oder Offenlegung von Daten sowie für direkte oder indirekte Schäden.",
   closeBtn: "Schließen",
+  trayPasswordGenerated: "Passwort generiert und in die Zwischenablage kopiert",
+  trayFavoriteCopied: (name) => `Passwort für „${name}“ kopiert`,
+  quickSearchPlaceholder: "Passwort nach Name, Benutzername oder URL suchen…",
+  quickSearchLocked: "Der Tresor ist gesperrt",
+  quickSearchTouchId: (email) =>
+    email ? `Mit Touch ID entsperren (${email})` : "Mit Touch ID entsperren",
+  quickSearchOpenVault: "Tresor öffnen",
+  quickSearchCopyPassword: "Passwort kopieren",
+  quickSearchCopyUser: "Benutzername kopieren",
+  quickSearchOpenItem: "Im Tresor öffnen",
+  quickSearchEmpty: "Keine passenden Einträge",
+  quickSearchHint: "↑↓ navigieren · ↵ Passwort kopieren · Esc schließen",
 };
 
 const es: Translations = {
@@ -886,6 +935,18 @@ const es: Translations = {
   aboutDisclaimerP2:
     "El uso se realiza bajo la exclusiva responsabilidad del usuario. El desarrollador declina toda responsabilidad por fallos, mal uso, pérdida, alteración o divulgación de datos, o cualquier daño directo o indirecto.",
   closeBtn: "Cerrar",
+  trayPasswordGenerated: "Contraseña generada y copiada al portapapeles",
+  trayFavoriteCopied: (name) => `Contraseña de «${name}» copiada`,
+  quickSearchPlaceholder: "Buscar contraseña por nombre, usuario o URL…",
+  quickSearchLocked: "La bóveda está bloqueada",
+  quickSearchTouchId: (email) =>
+    email ? `Desbloquear con Touch ID (${email})` : "Desbloquear con Touch ID",
+  quickSearchOpenVault: "Abrir bóveda",
+  quickSearchCopyPassword: "Copiar contraseña",
+  quickSearchCopyUser: "Copiar usuario",
+  quickSearchOpenItem: "Abrir en la bóveda",
+  quickSearchEmpty: "No hay elementos coincidentes",
+  quickSearchHint: "↑↓ navegar · ↵ copiar contraseña · Esc cerrar",
 };
 
 const it: Translations = {
@@ -1056,6 +1117,18 @@ const it: Translations = {
   aboutDisclaimerP2:
     "L'utilizzo avviene sotto l'esclusiva responsabilità dell'utente. Lo sviluppatore declina ogni responsabilità per malfunzionamenti, uso improprio, perdita, alterazione o divulgazione di dati o qualsiasi danno diretto o indiretto.",
   closeBtn: "Chiudi",
+  trayPasswordGenerated: "Password generata e copiata negli appunti",
+  trayFavoriteCopied: (name) => `Password di «${name}» copiata`,
+  quickSearchPlaceholder: "Cerca una password per nome, utente o URL…",
+  quickSearchLocked: "La cassaforte è bloccata",
+  quickSearchTouchId: (email) =>
+    email ? `Sblocca con Touch ID (${email})` : "Sblocca con Touch ID",
+  quickSearchOpenVault: "Apri cassaforte",
+  quickSearchCopyPassword: "Copia password",
+  quickSearchCopyUser: "Copia nome utente",
+  quickSearchOpenItem: "Apri nella cassaforte",
+  quickSearchEmpty: "Nessun elemento corrispondente",
+  quickSearchHint: "↑↓ naviga · ↵ copia password · Esc chiudi",
 };
 
 const DICTIONARIES: Record<AppLang, Translations> = { fr, en, de, es, it };

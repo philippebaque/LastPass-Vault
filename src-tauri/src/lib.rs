@@ -1,13 +1,14 @@
 mod clipboard;
 mod history;
 mod password_gen;
+mod tray;
 pub mod vault;
 
-use clipboard::ClipboardManager;
+use clipboard::{ClipboardManager, CLIPBOARD_DEFAULT_CLEAR_SECS};
 use history::{HistoryStore, PasswordHistoryEntry};
 use password_gen::{generate_password, GeneratedPassword, PasswordGenOptions};
 use std::sync::{Arc, RwLock};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 #[cfg(unix)]
 use vault::lpass::{maybe_run_askpass_helper, LpassCliProvider};
 use vault::native::NativeLastPassProvider;
@@ -17,7 +18,7 @@ use vault::{
     VaultProvider,
 };
 
-struct ProviderManager {
+pub(crate) struct ProviderManager {
     active: RwLock<ProviderKind>,
     lpass: Option<Arc<dyn VaultProvider>>,
     native: Arc<NativeLastPassProvider>,
@@ -39,7 +40,7 @@ impl ProviderManager {
         }
     }
 
-    fn current(&self) -> Result<Arc<dyn VaultProvider>, VaultError> {
+    pub(crate) fn current(&self) -> Result<Arc<dyn VaultProvider>, VaultError> {
         let kind = *self
             .active
             .read()
@@ -88,10 +89,10 @@ impl ProviderManager {
     }
 }
 
-struct AppState {
-    providers: ProviderManager,
-    clipboard: ClipboardManager,
-    history: HistoryStore,
+pub(crate) struct AppState {
+    pub(crate) providers: ProviderManager,
+    pub(crate) clipboard: ClipboardManager,
+    pub(crate) history: HistoryStore,
 }
 
 #[tauri::command]
@@ -101,33 +102,48 @@ fn list_providers(state: State<'_, AppState>) -> Vec<ProviderInfo> {
 
 #[tauri::command]
 async fn select_provider(
+    app: AppHandle,
     state: State<'_, AppState>,
     kind: ProviderKind,
 ) -> Result<AuthStatus, VaultError> {
     let provider = state.providers.select(kind)?;
-    provider.status().await
+    let status = provider.status().await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(status)
 }
 
 #[tauri::command]
-async fn auth_status(state: State<'_, AppState>) -> Result<AuthStatus, VaultError> {
-    state.providers.current()?.status().await
+async fn auth_status(app: AppHandle, state: State<'_, AppState>) -> Result<AuthStatus, VaultError> {
+    let status = state.providers.current()?.status().await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(status)
 }
 
 #[tauri::command]
-async fn login(state: State<'_, AppState>, req: LoginRequest) -> Result<LoginOutcome, VaultError> {
-    state.providers.current()?.login(req).await
+async fn login(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    req: LoginRequest,
+) -> Result<LoginOutcome, VaultError> {
+    let outcome = state.providers.current()?.login(req).await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(outcome)
 }
 
 #[tauri::command]
-async fn logout(state: State<'_, AppState>) -> Result<(), VaultError> {
+async fn logout(app: AppHandle, state: State<'_, AppState>) -> Result<(), VaultError> {
     let _ = state.clipboard.clear_now();
-    state.providers.current()?.logout().await
+    state.providers.current()?.logout().await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(())
 }
 
 #[tauri::command]
-async fn lock_vault(state: State<'_, AppState>) -> Result<(), VaultError> {
+async fn lock_vault(app: AppHandle, state: State<'_, AppState>) -> Result<(), VaultError> {
     let _ = state.clipboard.clear_now();
-    state.providers.native.lock_vault().await
+    state.providers.native.lock_vault().await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -136,14 +152,23 @@ fn quick_unlock_status(state: State<'_, AppState>) -> QuickUnlockStatus {
 }
 
 #[tauri::command]
-async fn quick_unlock(state: State<'_, AppState>) -> Result<AuthStatus, VaultError> {
+async fn quick_unlock(app: AppHandle, state: State<'_, AppState>) -> Result<AuthStatus, VaultError> {
     state.providers.select(ProviderKind::NativeRust)?;
-    state.providers.native.quick_unlock().await
+    let status = state.providers.native.quick_unlock().await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(status)
 }
 
 #[tauri::command]
-async fn poll_push_login(state: State<'_, AppState>) -> Result<Option<AuthStatus>, VaultError> {
-    state.providers.native.poll_push_login().await
+async fn poll_push_login(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<AuthStatus>, VaultError> {
+    let res = state.providers.native.poll_push_login().await?;
+    if res.is_some() {
+        tray::schedule_tray_refresh(&app);
+    }
+    Ok(res)
 }
 
 #[tauri::command]
@@ -153,20 +178,25 @@ async fn cancel_push_login(state: State<'_, AppState>) -> Result<(), VaultError>
 }
 
 #[tauri::command]
-async fn sync_vault(state: State<'_, AppState>) -> Result<(), VaultError> {
-    state.providers.current()?.sync().await
+async fn sync_vault(app: AppHandle, state: State<'_, AppState>) -> Result<(), VaultError> {
+    state.providers.current()?.sync().await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(())
 }
 
 #[tauri::command]
 async fn list_items(
+    app: AppHandle,
     state: State<'_, AppState>,
     sync_mode: Option<SyncMode>,
 ) -> Result<Vec<VaultItemSummary>, VaultError> {
-    state
+    let items = state
         .providers
         .current()?
         .list_items(sync_mode.unwrap_or(SyncMode::Auto))
-        .await
+        .await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(items)
 }
 
 #[tauri::command]
@@ -176,24 +206,36 @@ async fn get_item(state: State<'_, AppState>, id: String) -> Result<VaultItemDet
 
 #[tauri::command]
 async fn create_item(
+    app: AppHandle,
     state: State<'_, AppState>,
     req: CreateItemRequest,
 ) -> Result<(), VaultError> {
-    state.providers.current()?.create_item(req).await
+    state.providers.current()?.create_item(req).await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(())
 }
 
 #[tauri::command]
 async fn update_item(
+    app: AppHandle,
     state: State<'_, AppState>,
     id: String,
     req: UpdateItemRequest,
 ) -> Result<(), VaultError> {
-    state.providers.current()?.update_item(&id, req).await
+    state.providers.current()?.update_item(&id, req).await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(())
 }
 
 #[tauri::command]
-async fn delete_item(state: State<'_, AppState>, id: String) -> Result<(), VaultError> {
-    state.providers.current()?.delete_item(&id).await
+async fn delete_item(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), VaultError> {
+    state.providers.current()?.delete_item(&id).await?;
+    tray::schedule_tray_refresh(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -208,9 +250,25 @@ fn copy_secret(
     secret: String,
     clear_after_secs: Option<u64>,
 ) -> Result<(), String> {
-    state
-        .clipboard
-        .copy_with_auto_clear(app, secret, clear_after_secs.unwrap_or(180))
+    state.clipboard.copy_with_auto_clear(
+        app,
+        secret,
+        clear_after_secs.unwrap_or(CLIPBOARD_DEFAULT_CLEAR_SECS),
+    )
+}
+
+#[tauri::command]
+fn hide_quick_search(app: AppHandle) {
+    tray::hide_quick_search_window(&app);
+}
+
+#[tauri::command]
+fn open_item_in_main(app: AppHandle, id: Option<String>) {
+    tray::hide_quick_search_window(&app);
+    tray::show_main_window(&app);
+    if let Some(item_id) = id {
+        let _ = app.emit("tray-open-item", item_id);
+    }
 }
 
 #[tauri::command]
@@ -291,7 +349,36 @@ pub fn run() {
             get_generator_history,
             push_generator_history,
             clear_generator_history,
+            hide_quick_search,
+            open_item_in_main,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .setup(|app| {
+            tray::setup_tray(app.handle())?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let label = window.label();
+                if label == "main" || label == "quick-search" {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app_handle, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen {
+                has_visible_windows,
+                ..
+            } = event
+            {
+                if !has_visible_windows {
+                    tray::show_main_window(app_handle);
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app_handle, event);
+        });
 }

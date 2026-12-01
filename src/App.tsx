@@ -210,6 +210,50 @@ export default function App() {
     [t.unexpectedError],
   );
 
+  useEffect(() => {
+    const unlistenNav = listen<string>("tray-navigate", (event) => {
+      if (event.payload === "generator") {
+        setCategory({ kind: "generator" });
+      }
+    });
+    const unlistenOpenItem = listen<string>("tray-open-item", (event) => {
+      setCategory({ kind: "all" });
+      setSearch("");
+      if (event.payload) {
+        void selectItem(event.payload);
+      }
+    });
+    const unlistenPwdGen = listen("tray-password-generated", () => {
+      setClipboardCountdown(CLIPBOARD_CLEAR_SECS);
+      setToast(t.trayPasswordGenerated);
+      void loadHistory();
+    });
+    const unlistenFavCopied = listen<string>("tray-favorite-copied", (event) => {
+      setClipboardCountdown(CLIPBOARD_CLEAR_SECS);
+      setToast(t.trayFavoriteCopied(event.payload));
+    });
+    const unlistenSynced = listen("tray-vault-synced", () => {
+      void loadItems("no");
+      setToast(t.vaultSyncedToast);
+    });
+    const unlistenLocked = listen("tray-vault-locked", () => {
+      setAuth((prev) => (prev ? { ...prev, loggedIn: false } : null));
+      setItems([]);
+      setSelectedId(null);
+      setSelectedDetail(null);
+      setPasswordHistory([]);
+      setClipboardCountdown(0);
+    });
+    return () => {
+      void unlistenNav.then((u) => u());
+      void unlistenOpenItem.then((u) => u());
+      void unlistenPwdGen.then((u) => u());
+      void unlistenFavCopied.then((u) => u());
+      void unlistenSynced.then((u) => u());
+      void unlistenLocked.then((u) => u());
+    };
+  }, [loadHistory, loadItems, selectItem, t]);
+
   async function handleCopy(secret: string, label: string) {
     try {
       await api.copySecret(secret, CLIPBOARD_CLEAR_SECS);

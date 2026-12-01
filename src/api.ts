@@ -56,4 +56,7 @@ export const api = {
   pushGeneratorHistory: (entry: PasswordHistoryEntry) =>
     invoke<PasswordHistoryEntry[]>("push_generator_history", { entry }),
   clearGeneratorHistory: () => invoke<void>("clear_generator_history"),
+  hideQuickSearch: () => invoke<void>("hide_quick_search"),
+  openItemInMain: (id?: string) =>
+    invoke<void>("open_item_in_main", { id: id ?? null }),
 };

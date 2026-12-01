@@ -1552,3 +1552,144 @@ body,
     transform: rotate(360deg);
   }
 }
+
+/* Quick Search (macOS menu bar) */
+.quick-search-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.quick-search-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.quick-search-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.quick-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.quick-search-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.quick-search-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.quick-search-error {
+  background: rgba(220, 38, 38, 0.12);
+  color: #ef4444;
+}
+
+.quick-search-success {
+  background: rgba(22, 163, 74, 0.14);
+  color: var(--success);
+}
+
+.quick-search-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.quick-search-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quick-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.quick-search-row.active,
+.quick-search-row:hover {
+  background: var(--surface-alt);
+}
+
+.quick-search-row.active {
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
+}
+
+.quick-search-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.quick-search-name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.quick-search-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.quick-search-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.quick-search-empty,
+.quick-search-locked {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 20px;
+}
+
+.quick-search-locked-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.quick-search-footer {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--sidebar-bg);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+}

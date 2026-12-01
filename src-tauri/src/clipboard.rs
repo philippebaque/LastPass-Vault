@@ -4,6 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
+pub const CLIPBOARD_DEFAULT_CLEAR_SECS: u64 = 180;
+
 #[derive(Clone, Default)]
 pub struct ClipboardManager {
     generation: Arc<AtomicU64>,
