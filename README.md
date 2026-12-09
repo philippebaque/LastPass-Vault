@@ -50,7 +50,7 @@ This open-source release is currently **not notarized** with a paid Apple Develo
 
 ## Security & Privacy
 
-- **Zero telemetry**: The application only connects to `https://lastpass.com` (and optional website favicon hosts when favicons are enabled in the sidebar).
+- **Zero telemetry**: The application only connects to `https://lastpass.com` for authentication and vault sync, `https://api.github.com/repos/philippebaque/LastPass-Vault/releases/latest` at startup for a read-only update check (no user or vault data is ever sent), and optional favicon providers (`icons.duckduckgo.com` / `www.google.com/s2/favicons`) when favicons are enabled in the sidebar.
 - **Pure-Rust TLS (`rustls`)**: No Homebrew or system OpenSSL dynamic libraries.
 - **Memory hygiene**: Master keys, share keys, and sensitive buffers implement `Zeroize` / `ZeroizeOnDrop`.
 - **Independent project**: Not affiliated with, endorsed by, or maintained by LastPass. Provided *"as is"* without warranty — always keep a backup of your vault.
