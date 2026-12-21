@@ -75,7 +75,7 @@ export function ItemDetail({
 
   return (
     <div className="detail-panel">
-      <div className="detail-header">
+      <div className="detail-header" data-tauri-drag-region>
         <div className="detail-title-row">
           <SiteAvatar
             name={displayName}

@@ -110,12 +110,14 @@ export function GeneratorView({
 
   return (
     <div className="generator-page">
-      <div className="generator-header">
-        <div>
-          <h2>{t.genTitle}</h2>
-          <p>{t.genSubtitle}</p>
+      <div className="panel-drag-strip" data-tauri-drag-region />
+      <div className="generator-scroll">
+        <div className="generator-header" data-tauri-drag-region>
+          <div>
+            <h2>{t.genTitle}</h2>
+            <p>{t.genSubtitle}</p>
+          </div>
         </div>
-      </div>
 
       <div className="generator-card">
         <div className="generated-display">
@@ -301,6 +303,7 @@ export function GeneratorView({
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

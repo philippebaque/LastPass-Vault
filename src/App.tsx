@@ -531,7 +531,7 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-drag" data-tauri-drag-region>
-          <div className="sidebar-brand">
+          <div className="sidebar-brand" data-tauri-drag-region>
             <button
               type="button"
               className="brand-dot brand-dot-btn"
@@ -541,9 +541,13 @@ export default function App() {
             >
               <Shield size={16} />
             </button>
-            <div>
-              <strong>LastPass</strong>
-              <span className="user-email truncate" title={auth.username ?? ""}>
+            <div data-tauri-drag-region>
+              <strong data-tauri-drag-region>LastPass</strong>
+              <span
+                className="user-email truncate"
+                title={auth.username ?? ""}
+                data-tauri-drag-region
+              >
                 {auth.username}
               </span>
             </div>
@@ -944,15 +948,18 @@ export default function App() {
             </section>
 
             <section className="detail-column">
-              <ItemDetail
-                summary={selectedSummary}
-                detail={selectedDetail}
-                loading={loadingDetail}
-                showFavicons={showFavicons}
-                onCopy={handleCopy}
-                onEdit={() => setModalMode("edit")}
-                onDelete={(item) => void handleDelete(item)}
-              />
+              <div className="panel-drag-strip" data-tauri-drag-region />
+              <div className="detail-scroll">
+                <ItemDetail
+                  summary={selectedSummary}
+                  detail={selectedDetail}
+                  loading={loadingDetail}
+                  showFavicons={showFavicons}
+                  onCopy={handleCopy}
+                  onEdit={() => setModalMode("edit")}
+                  onDelete={(item) => void handleDelete(item)}
+                />
+              </div>
             </section>
           </div>
         )}
