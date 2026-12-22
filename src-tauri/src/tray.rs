@@ -15,6 +15,7 @@ const MAX_TRAY_FAVORITES: usize = 10;
 
 pub struct TrayHandles {
     favorites_submenu: Submenu<Wry>,
+    new_item_item: MenuItem<Wry>,
     lock_item: MenuItem<Wry>,
     sync_item: MenuItem<Wry>,
     refresh_lock: Mutex<()>,
@@ -51,6 +52,13 @@ pub fn setup_tray(app: &AppHandle<Wry>) -> tauri::Result<()> {
         "open_vault",
         "Ouvrir le coffre-fort",
         true,
+        None::<&str>,
+    )?;
+    let new_item = MenuItem::with_id(
+        app,
+        "new_item",
+        "Créer un nouvel élément…",
+        false,
         None::<&str>,
     )?;
     let quick_search = MenuItem::with_id(
@@ -122,6 +130,7 @@ pub fn setup_tray(app: &AppHandle<Wry>) -> tauri::Result<()> {
 
     let menu: Menu<Wry> = MenuBuilder::new(app)
         .item(&open_vault)
+        .item(&new_item)
         .item(&quick_search)
         .item(&sep1)
         .item(&generate_copy)
@@ -138,6 +147,7 @@ pub fn setup_tray(app: &AppHandle<Wry>) -> tauri::Result<()> {
 
     app.manage(TrayHandles {
         favorites_submenu,
+        new_item_item: new_item,
         lock_item: lock_vault,
         sync_item: sync_vault,
         refresh_lock: Mutex::new(()),
@@ -169,6 +179,10 @@ fn handle_menu_event(app: &AppHandle<Wry>, id: &str) {
     match id {
         "open_vault" => {
             show_main_window(app);
+        }
+        "new_item" => {
+            show_main_window(app);
+            let _ = app.emit("tray-navigate", "new-item");
         }
         "quick_search" => {
             show_quick_search_window(app);
@@ -344,6 +358,7 @@ pub async fn refresh_tray_state(app: &AppHandle<Wry>) {
         Err(_) => return,
     };
 
+    let _ = handles.new_item_item.set_enabled(logged_in);
     let _ = handles.lock_item.set_enabled(logged_in);
     let _ = handles.sync_item.set_enabled(logged_in);
 

@@ -249,6 +249,8 @@ export default function App() {
     const unlistenNav = listen<string>("tray-navigate", (event) => {
       if (event.payload === "generator") {
         setCategory({ kind: "generator" });
+      } else if (event.payload === "new-item") {
+        setModalMode("create");
       }
     });
     const unlistenOpenItem = listen<string>("tray-open-item", (event) => {
