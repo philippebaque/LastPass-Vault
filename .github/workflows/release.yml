@@ -264,3 +264,91 @@ jobs:
           generate_release_notes: true
           files: |
             dist-artifacts/*
+
+  update-homebrew-tap:
+    needs: [publish-release]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check HOMEBREW_TAP_TOKEN secret
+        id: check-token
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not configured; skipping philippebaque/homebrew-tap cask update."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download macOS release artifact
+        if: steps.check-token.outputs.configured == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-macos
+          path: dist-macos
+
+      - name: Checkout philippebaque/homebrew-tap
+        if: steps.check-token.outputs.configured == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: philippebaque/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+
+      - name: Update and push Casks/lastpass-vault.rb
+        if: steps.check-token.outputs.configured == 'true'
+        env:
+          RAW_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          APP_VER="${RAW_TAG#v}"
+          DMG_SHA256="$(sha256sum dist-macos/LastPass.Vault.dmg | awk '{print $1}')"
+          echo "Updating Casks/lastpass-vault.rb to v${APP_VER} (sha256: ${DMG_SHA256})"
+
+          mkdir -p homebrew-tap/Casks
+          cat > homebrew-tap/Casks/lastpass-vault.rb <<EOF
+          # frozen_string_literal: true
+
+          cask "lastpass-vault" do
+            version "${APP_VER}"
+            sha256 "${DMG_SHA256}"
+
+            url "https://github.com/philippebaque/LastPass-Vault/releases/download/v#{version}/LastPass.Vault.dmg"
+            name "LastPass Vault"
+            desc "Standalone native LastPass client in Rust & Tauri"
+            homepage "https://github.com/philippebaque/LastPass-Vault"
+
+            livecheck do
+              url :url
+              strategy :github_latest
+            end
+
+            app "LastPass Vault.app"
+
+            zap trash: [
+              "~/Library/Application Support/com.philoxera.lastpass-mac",
+              "~/Library/Caches/com.philoxera.lastpass-mac",
+              "~/Library/Preferences/com.philoxera.lastpass-mac.plist",
+            ]
+
+            caveats <<~EOS
+              This app is not notarized with an Apple Developer ID.
+              If macOS Gatekeeper blocks the first launch, run:
+                xattr -cr "/Applications/LastPass Vault.app"
+            EOS
+          end
+          EOF
+
+          cd homebrew-tap
+          if [ -z "$(git status --porcelain Casks/lastpass-vault.rb)" ]; then
+            echo "Casks/lastpass-vault.rb is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/lastpass-vault.rb
+          git commit -m "Update lastpass-vault to ${APP_VER}"
+          git push origin HEAD:main
